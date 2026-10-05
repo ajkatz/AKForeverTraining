@@ -718,13 +718,16 @@ local function blizzardFrame(name)
     return nil
 end
 
--- the one button, hung on whichever of the two windows is open
+local hideButton, watchFrame
+
+-- the one button, hung on whichever of the two windows is open - as a CHILD of it, so that it goes
+-- wherever the window goes: the macro screen (any panel) hides Blizzard's trainer window without a
+-- TRAINER_CLOSED, and a button of UIParent's would stay behind on the screen
 local function placeButton(frame)
     if not trainerButton then
-        trainerButton = CreateFrame("Button", "AKForeverBeastTrainingTrainerButton", UIParent, "UIPanelButtonTemplate")
+        trainerButton = CreateFrame("Button", "AKForeverBeastTrainingTrainerButton", frame, "UIPanelButtonTemplate")
         trainerButton:SetSize(118, 22)
         trainerButton:SetText("Where to learn")
-        trainerButton:SetFrameStrata("HIGH")
         trainerButton:SetScript("OnClick", function()
             ns.SafeCall(function()
                 Window:Dock(Window.buttonFrame)
@@ -733,6 +736,11 @@ local function placeButton(frame)
         Window.trainerButton = trainerButton
     end
     Window.buttonFrame = frame
+    trainerButton:SetParent(frame)
+    if type(frame.GetFrameLevel) == "function" and type(trainerButton.SetFrameLevel) == "function" then
+        trainerButton:SetFrameLevel((frame:GetFrameLevel() or 1) + 10)
+    end
+    watchFrame(frame)
     trainerButton:ClearAllPoints()
     -- Beast Training: inside the window, left of its Filters dropdown - a pet trainer shows no skill bar in
     -- that row, so it is free. The Demon Trainer's merchant window has a wider dropdown there: the button
@@ -770,7 +778,7 @@ local function placeMerchantButton()
     end
 end
 
-local function hideButton()
+hideButton = function()
     if trainerButton then
         trainerButton:Hide()
     end
@@ -778,6 +786,24 @@ local function hideButton()
     if Window.autoOpened then
         Window:Close()
     end
+end
+
+-- Blizzard's window hidden by any means (a panel taking its place, Escape, the trainer walked away from):
+-- the button and the window that opened by itself go with it. HookScript adds to the frame's script,
+-- nothing of Blizzard's is replaced.
+local watched = {}
+watchFrame = function(frame)
+    if watched[frame] or type(frame.HookScript) ~= "function" then
+        return
+    end
+    watched[frame] = true
+    frame:HookScript("OnHide", function()
+        ns.SafeCall(function()
+            if Window.buttonFrame == frame then
+                hideButton()
+            end
+        end)
+    end)
 end
 
 ns:On("TRAINER_SHOW", function()

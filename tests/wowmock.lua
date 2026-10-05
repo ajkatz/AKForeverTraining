@@ -42,8 +42,16 @@ function methods.GetPoint(self, index)
     return p[1], p[2], p[3], p[4], p[5]
 end
 function methods.ClearAllPoints(self) self.__points = {} end
-function methods.Show(self) self.__shown = true end
-function methods.Hide(self) self.__shown = false end
+local function runHooks(self, name)
+    for _, fn in ipairs(self.__hooks and self.__hooks[name] or {}) do
+        fn(self)
+    end
+end
+function methods.Show(self) local was = self.__shown; self.__shown = true; if not was then runHooks(self, "OnShow") end end
+function methods.Hide(self) local was = self.__shown; self.__shown = false; if was then runHooks(self, "OnHide") end end
+function methods.HookScript(self, name, fn) self.__hooks = self.__hooks or {}; self.__hooks[name] = self.__hooks[name] or {}; table.insert(self.__hooks[name], fn) end
+function methods.SetFrameLevel(self, level) self.__level = level end
+function methods.GetFrameLevel(self) return self.__level or 1 end
 function methods.SetShown(self, shown) self.__shown = shown and true or false end
 function methods.IsShown(self) return self.__shown end
 function methods.SetFrameStrata(self, s) self.__strata = s end

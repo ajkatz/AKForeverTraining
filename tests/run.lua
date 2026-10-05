@@ -391,6 +391,12 @@ scenario("Beast Training gets a button that opens the window beside it; '/abt au
     equal(ns.Window:Describe().trainerButton, true)
     Mock.leaveTrainer()
     equal(button:IsShown(), false, "gone with Beast Training")
+    -- the macro screen (any panel) hides Blizzard's trainer window without a TRAINER_CLOSED: the button goes with it
+    Mock.trainer(TRAINING, { total = 21, used = 5 })
+    check(button:IsShown()); equal(button:GetParent(), ClassTrainerFrame, "a child of Blizzard's window, hidden with it")
+    ClassTrainerFrame:Hide()
+    equal(button:IsShown(), false, "hidden with the window, TRAINER_CLOSED or not")
+    Mock.leaveTrainer()
     check(ns.Window.window:IsShown(), "the window stays - you opened it")
     ns.Window:Close()
     equal(ns.Window.docked, nil, "back to its own place")
