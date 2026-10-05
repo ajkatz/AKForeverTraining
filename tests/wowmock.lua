@@ -1,0 +1,330 @@
+-- Stand-in for the WoW client, enough to run AKForeverHunterTraining under a plain Lua interpreter. Same
+-- design as the other addons' mocks. What it models of Blizzard's side:
+--
+--  * widgets: frames, buttons, a scroll frame, an edit box, font strings - only the methods the addon uses;
+--  * the trainer window: a type (Enum.TrainerType), its services (name, type, rank text, level, cost) and the
+--    pet's training points;
+--  * units (player, pet, target) with a name, level, creature family, type and GUID; the pet's spellbook;
+--    the stable's pet lists with spell ids; the spell name/subtext lookups;
+--  * events, the slash command table, saved variables, the clock, secret values.
+--
+-- The addon's files run in an environment with the game's Lua 5.1 table library (no table.unpack, a
+-- global unpack), so that a 5.4-only call fails here before it fails in the game.
+-- Not loaded by the game (not in the .toc).
+local Mock = {}
+
+local REAL_PRINT = print
+local ADDON = "AKForeverHunterTraining"
+local FILES = { "Core.lua", "Data.lua", "Lookup.lua", "Known.lua", "Window.lua", "Diagnostics.lua" }
+
+Mock.SECRET = setmetatable({}, { __tostring = function() return "<SECRET>" end })
+
+local function isSecret(value)
+    return value == Mock.SECRET
+end
+
+------------------------------------------------------------------------
+-- Widgets
+------------------------------------------------------------------------
+local methods = {}
+local newWidget
+
+function methods.GetObjectType(self) return self.__kind end
+function methods.SetSize(self, w, h) self.__width, self.__height = w, h end
+function methods.SetWidth(self, w) self.__width = w end
+function methods.SetHeight(self, h) self.__height = h end
+function methods.GetWidth(self) return self.__width or 0 end
+function methods.GetHeight(self) return self.__height or 0 end
+function methods.SetPoint(self, point, rel, relPoint, x, y) self.__points[#self.__points + 1] = { point, rel, relPoint, x, y } end
+function methods.GetPoint(self, index)
+    local p = self.__points[index or 1]
+    if not p then return nil end
+    return p[1], p[2], p[3], p[4], p[5]
+end
+function methods.ClearAllPoints(self) self.__points = {} end
+function methods.Show(self) self.__shown = true end
+function methods.Hide(self) self.__shown = false end
+function methods.SetShown(self, shown) self.__shown = shown and true or false end
+function methods.IsShown(self) return self.__shown end
+function methods.SetFrameStrata(self, s) self.__strata = s end
+function methods.SetClampedToScreen(self) end
+function methods.SetMovable(self) end
+function methods.EnableMouse(self) end
+function methods.RegisterForDrag(self) end
+function methods.StartMoving(self) end
+function methods.StopMovingOrSizing(self) end
+function methods.SetBackdrop(self, b) self.__backdrop = b end
+function methods.SetBackdropColor(self) end
+function methods.SetHighlightTexture(self) end
+function methods.SetAutoFocus(self) end
+function methods.ClearFocus(self) end
+function methods.SetJustifyH(self) end
+function methods.SetTextColor(self) end
+function methods.SetFontObject(self) end
+function methods.SetScrollChild(self, child) self.__child = child end
+function methods.SetScript(self, name, fn) self.__scripts[name] = fn end
+function methods.GetScript(self, name) return self.__scripts[name] end
+function methods.SetText(self, t)
+    self.__text = t
+    if self.__kind == "EditBox" and self.__scripts.OnTextChanged then
+        self.__scripts.OnTextChanged(self)
+    end
+end
+function methods.GetText(self) return self.__text or "" end
+function methods.CreateFontString(self, name, layer, font)
+    local fs = newWidget("FontString", name, self)
+    fs.__font = font
+    return fs
+end
+function methods.RegisterEvent(self, event) self.__events[event] = true end
+function methods.Click(self)
+    if self.__scripts.OnClick then
+        self.__scripts.OnClick(self)
+    end
+end
+
+function newWidget(kind, name, parent)
+    local w = setmetatable({
+        __kind = kind, __name = name, __parent = parent, __points = {}, __scripts = {}, __events = {}, __shown = true,
+    }, { __index = methods })
+    if name then
+        _G[name] = w
+        Mock.named[name] = true
+    end
+    Mock.frames[#Mock.frames + 1] = w
+    return w
+end
+
+------------------------------------------------------------------------
+-- Install: a fresh client
+------------------------------------------------------------------------
+function Mock.install(options)
+    options = options or {}
+    for name in pairs(Mock.named or {}) do
+        _G[name] = nil
+    end
+    Mock.named = {}
+    Mock.frames, Mock.printed, Mock.errors = {}, {}, {}
+    Mock.state = {
+        now = 1000, clock = 1700000000,
+        trainerType = nil, services = {}, points = { total = 0, used = 0 },
+        units = { player = { name = "Purr Gola", first = "Purr", last = "Gola", level = options.level or 30, guid = "Player-1-000000A1" } },
+        petSpells = {}, stable = { active = {}, stabled = {} }, spells = {}, zone = "Mulgore", realm = "ClassicBetaPvE",
+    }
+    local state = Mock.state
+
+    for name in pairs(Mock.globals or {}) do
+        _G[name] = nil
+    end
+    local G = {}
+    local function global(name, value)
+        G[name] = value
+        _G[name] = value
+    end
+    Mock.globals = G
+
+    global("print", function(...)
+        local parts = {}
+        for i = 1, select("#", ...) do
+            parts[i] = tostring((select(i, ...)))
+        end
+        Mock.printed[#Mock.printed + 1] = table.concat(parts, " ")
+    end)
+    global("issecretvalue", isSecret)
+    global("GetTime", function() return state.now end)
+    global("time", function() return state.clock + state.now end)
+    global("date", function(fmt, t)
+        if fmt == "%Y-%m-%d %H:%M:%S" then return "2026-10-04 12:34:56" end
+        return "Oct 04 12:34"
+    end)
+    global("geterrorhandler", function() return function(err) Mock.errors[#Mock.errors + 1] = err end end)
+    global("C_AddOns", { GetAddOnMetadata = function() return options.version or "0.1.0-test" end })
+    global("GetBuildInfo", function() return "1.60.1", "70205", "Oct  3 2026", 16001 end)
+    global("SlashCmdList", {})
+    global("CreateFrame", function(kind, name, parent) return newWidget(kind, name, parent) end)
+    global("UIParent", newWidget("Frame", "UIParent"))
+    global("TOOLTIP_DEFAULT_BACKGROUND_COLOR", { r = 0.09, g = 0.09, b = 0.19 })
+    global("GetZoneText", function() return state.zone end)
+    global("GetNormalizedRealmName", function() return state.realm end)
+    global("GetRealmName", function() return "Classic Beta PvE" end)
+
+    -- units
+    local function unit(token) return state.units[token] end
+    global("UnitExists", function(token) return unit(token) ~= nil end)
+    global("UnitName", function(token) local u = unit(token); if not u then return nil end; return u.nameSecret and Mock.SECRET or u.name end)
+    global("UnitFullName", function(token) local u = unit(token); if not u then return nil end; return u.first or u.name, u.last end)
+    global("UnitLevel", function(token) local u = unit(token); return u and u.level or 0 end)
+    global("UnitGUID", function(token) local u = unit(token); return u and u.guid or nil end)
+    global("UnitCreatureFamily", function(token) local u = unit(token); if not u then return nil end; return u.familySecret and Mock.SECRET or u.family end)
+    global("UnitCreatureType", function(token) local u = unit(token); return u and (u.creatureType or (u.family and "Beast") or "Humanoid") or nil end)
+
+    global("Enum", {
+        TrainerType = { General = 0, TalentsObsolete = 1, Tradeskills = 2, Pet = 3 },
+        SpellBookSpellBank = { Player = 0, Pet = 1 },
+    })
+    -- the trainer window
+    global("C_Trainer", { GetTrainerType = function() return state.trainerType or 0 end })
+    global("GetNumTrainerServices", function() return #state.services end)
+    global("GetTrainerServiceInfo", function(index)
+        local s = state.services[index]
+        if not s then return nil end
+        return s.name, s.type or "available", "Interface\\Icons\\Ability_Hunter_Pet_Bear", s.level or 1, s.sub or "", s.category or ""
+    end)
+    global("GetTrainerServiceCost", function(index)
+        local s = state.services[index]
+        return s and (s.cost or 0) or 0, false
+    end)
+    global("C_PetInfo", { GetPetTrainingPoints = function() return state.points.total, state.points.used end })
+    -- the pet's spellbook
+    global("C_SpellBook", {
+        HasPetSpells = function()
+            if not state.units.pet then return nil end
+            return #state.petSpells, "PET"
+        end,
+        GetSpellBookItemInfo = function(index, bank)
+            if bank ~= 1 then return nil end
+            local s = state.petSpells[index]
+            if not s then return nil end
+            if s.secret then return Mock.SECRET end
+            return { actionID = s.id or index, spellID = s.id or index, itemType = 1, name = s.name, subName = s.sub or "", iconID = 1, isPassive = s.passive or false }
+        end,
+    })
+    global("C_Spell", {
+        GetSpellName = function(id) local s = state.spells[id]; return s and s.name or nil end,
+        GetSpellSubtext = function(id) local s = state.spells[id]; return s and (s.sub or "") or nil end,
+    })
+    global("C_StableInfo", {
+        GetActivePetList = function() return state.stable.active end,
+        GetStabledPetList = function() return state.stable.stabled end,
+    })
+
+    if options.db then
+        global("AKForeverHunterTrainingDB", options.db)
+    else
+        global("AKForeverHunterTrainingDB", nil)
+    end
+
+    -- the addon's files, in the TOC's order, in a 5.1-shaped environment
+    local ns = {}
+    local root = options.root or "."
+    local gameTable = {}
+    for key, value in pairs(table) do
+        gameTable[key] = value
+    end
+    gameTable.unpack, gameTable.pack = nil, nil
+    local gameEnv = setmetatable({ table = gameTable, unpack = table.unpack }, {
+        __index = _G,
+        __newindex = function(_, key, value)
+            _G[key] = value
+        end,
+    })
+    for _, file in ipairs(FILES) do
+        local chunk, err = loadfile(root .. "/" .. file, "t", gameEnv)
+        if not chunk then
+            error(err)
+        end
+        chunk(ADDON, ns)
+    end
+    Mock.ns = ns
+    return ns, state
+end
+
+------------------------------------------------------------------------
+-- Events and the world
+------------------------------------------------------------------------
+function Mock.fire(event, ...)
+    for _, frame in ipairs(Mock.frames) do
+        if frame.__events[event] and frame.__scripts.OnEvent then
+            frame.__scripts.OnEvent(frame, event, ...)
+        end
+    end
+end
+
+function Mock.login()
+    Mock.fire("ADDON_LOADED", ADDON)
+    Mock.fire("PLAYER_LOGIN")
+end
+
+function Mock.advance(seconds)
+    Mock.state.now = Mock.state.now + seconds
+end
+
+-- Beast Training opens with these services: { { name, sub = "Rank 2", type = "used"|"available"|"unavailable", cost, level } }
+function Mock.trainer(services, points)
+    local state = Mock.state
+    state.trainerType = 3
+    state.services = services
+    if points then
+        state.points = points
+    end
+    Mock.fire("TRAINER_SHOW")
+end
+
+function Mock.leaveTrainer()
+    Mock.state.trainerType = nil
+    Mock.state.services = {}
+    Mock.fire("TRAINER_CLOSED")
+end
+
+-- a pet at your side: { name, level, family, guid, spells = { { name, sub, id } } }
+function Mock.pet(info)
+    local state = Mock.state
+    if info then
+        state.units.pet = { name = info.name, level = info.level, family = info.family, guid = info.guid or "Pet-0-1-2-3-9999-0000", nameSecret = info.nameSecret, familySecret = info.familySecret }
+        state.petSpells = info.spells or {}
+    else
+        state.units.pet = nil
+        state.petSpells = {}
+    end
+    Mock.fire("UNIT_PET", "player")
+end
+
+-- the stable shows these lists of PetInfo: { name, level, familyName, petAbilities = { ids } }
+function Mock.stable(active, stabled)
+    Mock.state.stable = { active = active or {}, stabled = stabled or {} }
+    Mock.fire("PET_STABLE_SHOW")
+end
+
+function Mock.target(info)
+    if info then
+        Mock.state.units.target = { name = info.name, level = info.level, family = info.family, guid = info.guid or "Creature-0-1-2-3-9999-0000", creatureType = info.creatureType, familySecret = info.familySecret, nameSecret = info.nameSecret }
+    else
+        Mock.state.units.target = nil
+    end
+    Mock.fire("PLAYER_TARGET_CHANGED")
+end
+
+function Mock.slash(text)
+    SlashCmdList.AKFOREVERHUNTERTRAINING(text)
+end
+
+-- the window's rows as plain text ("left | right"), colours stripped
+function Mock.rows()
+    local list = {}
+    for _, entry in ipairs(Mock.ns.Window.lines or {}) do
+        local left = tostring(entry.text):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        local right = tostring(entry.right or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        list[#list + 1] = left .. (right ~= "" and (" | " .. right) or "")
+    end
+    return list
+end
+
+-- the index of the first row whose text contains the words, or nil
+function Mock.rowIndex(text)
+    for index, line in ipairs(Mock.rows()) do
+        if line:find(text, 1, true) then
+            return index
+        end
+    end
+    return nil
+end
+
+function Mock.clickRow(index)
+    local entry = Mock.ns.Window.lines and Mock.ns.Window.lines[index]
+    assert(entry and entry.click, "no clickable row " .. tostring(index))
+    entry.click()
+end
+
+Mock.realPrint = REAL_PRINT
+
+return Mock
