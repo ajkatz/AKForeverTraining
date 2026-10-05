@@ -1,12 +1,13 @@
 # AKForeverBeastTraining
 
-For **World of Warcraft: Forever** (1.60.1, Interface 16001). Every ability a hunter's pet can learn,
-rank by rank, with every beast that teaches it - and which ranks you have. Beast Training shows what you
-own; this shows where the rest is.
+For **World of Warcraft: Forever** (1.60.1, Interface 16001). Every ability a hunter's pet - or a
+warlock's demon - can learn, rank by rank, with every beast that teaches it or every grimoire that sells it,
+and which ranks you have. Beast Training shows what you own; this shows where the rest is.
 
-Status: **v0.1.0 (2026-10-04)** - the table is built from the beta's data; what the client answers
-(Beast Training's service list, the pet's spellbook, the stable's lists) is modelled on the client's own
-UI code and not yet seen in the game. `/aht diag` after the first visit to Beast Training says what came back.
+Status: **v0.1.0 (2026-10-04)** - the hunter's half has run in the game (Beast Training's service list,
+the pet's spellbook, the "learned a new spell" lines); the warlock's half - the Demon Trainer's window, the
+demon's spellbook - is modelled on the client's own UI code and not yet seen in the game. `/abt diag`
+after the first visit says what came back.
 
 Install: CurseForge, Wago, or the zip from the GitHub release into `Interface\AddOns\AKForeverBeastTraining`.
 
@@ -17,8 +18,14 @@ ability until the yellow line says you have learned it, and from then on Beast T
 pet for training points. The pet trainer sells only Growl, Cower, Great Stamina, Natural Armor and the
 resistances; everything else lives in some beast somewhere. This addon is the "somewhere".
 
-**`/aht`** opens the window; so does the **Where to learn** button that appears on Beast Training (and
-`/aht auto on` opens the window beside Beast Training by itself).
+For a warlock the same window holds the demons. Imp, Voidwalker, Succubus and Felhunter learn their
+abilities - Firebolt, Blood Pact, Torment, Sacrifice, Lash of Pain, Seduction, Devour Magic, Spell Lock and
+the rest, 16 in all - from the grimoires the Demon Trainer sells for gold, rank by rank at your level; rank 1
+of Firebolt, Torment, Lash of Pain and Devour Magic comes with the demon. The addon says which rank each
+demon of yours carries and what the next one costs.
+
+**`/abt`** opens the window; so does the **Where to learn** button that appears on Beast Training - and on
+the Demon Trainer's window for a warlock (`/abt auto on` opens the window beside either by itself).
 
 - **Abilities** - every ability with its icon, its families as icons, and its ranks with pet level,
   training-point cost and what the rank does ("31 to 37 damage", "increased by 50"), each coloured: known
@@ -29,8 +36,14 @@ resistances; everything else lives in some beast somewhere. This addon is the "s
   A beast's row jumps to the Beasts view.
 - **Beasts** - type a beast's name or a family, or press **Target** with a beast targeted: what it knows,
   with your status beside each rank, and what its family can learn, with the highest rank you have of each.
-  With nothing typed, the families with their icons and their own abilities. `/aht find <beast or family>`
-  prints the same to chat; `/aht target` asks about the target.
+  With nothing typed, the families with their icons and their own abilities. `/abt find <beast or family>`
+  prints the same to chat; `/abt target` asks about the target.
+- **Demons** (a warlock's second view) - the four demons with their icons and what each can learn, with the
+  highest rank you have. In the Abilities view a demon's rank is coloured known (a demon of yours carries
+  it - a demon keeps what it learned, summoned or not, and its spellbook holds only its highest rank of a
+  spell, so the ranks below count as known), comes with the demon, the Demon Trainer sells it (with the
+  price once a Demon Trainer's window has shown it), or above your level. A rank opens onto its grimoire's
+  name, price and the Demon Trainers you have met, with their zones.
 
 ## Where the knowledge comes from
 
@@ -51,24 +64,30 @@ resistances; everything else lives in some beast somewhere. This addon is the "s
   from Petopia Forever and ForeverChanges (beta data of October 2026). The new Forever abilities - Web,
   Swipe, Pinch, Savage Rend, Dust Cloud, Tendon Rip, Dismember, Lava Breath, Trickster's Dance - have no
   known teacher yet and cost no points; the first tamed pet that carries one will say how they come.
+- **The demons**: 16 abilities in 61 ranks with the level each grimoire needs, from the Classic grimoire
+  lists (Forever's beta has not changed them so far). The beta's prices are not published: they are read
+  from the Demon Trainer's window when you open it, with the trainer's name and zone, and kept account-wide.
+  What a demon knows comes from its spellbook, read at login and whenever it changes, and from the
+  "learned a new spell" lines.
 
 ## Commands
 
 | | |
 |---|---|
-| `/aht` | the window; `/aht show beasts` opens the Beasts view |
-| `/aht find <beast or family>` | what it knows and what its family can learn, printed to chat |
-| `/aht target` | the Beasts view, asked about your target |
-| `/aht auto on\|off` | the window opens beside Beast Training by itself (default off: the button on Beast Training opens it) |
-| `/aht diag` | a report into the settings file, then `/reload`: what the client offers, what was read of Beast Training, the pet and the stable, every error |
+| `/abt` | the window; `/abt show beasts` opens the Beasts view (the Demons view for a warlock) |
+| `/abt find <beast, family or demon>` | what it knows and what its family can learn, printed to chat |
+| `/abt target` | the Beasts view, asked about your target |
+| `/abt auto on\|off` | the window opens beside Beast Training or the Demon Trainer by itself (default off: the button opens it) |
+| `/abt diag` | a report into the settings file, then `/reload`: what the client offers, what was read of Beast Training, the Demon Trainer, the pet and the stable, every error |
 
-`/akforeverbeasttraining` is the long spelling. The window is dragged by its title and keeps its place.
+`/akforeverbeasttraining` is the long spelling and `/aht` the old one. The window is dragged by its title and keeps its place.
 
 ## How it stays out of Blizzard's way
 
-- It only reads: the trainer services while Beast Training is open, the pet spell bank, the stable's pet
-  lists, the target's name, family and GUID. Nothing of Blizzard's is hooked, re-parented or hidden; the
-  window is ours alone, and the button on Beast Training is our own frame anchored to Blizzard's.
+- It only reads: the trainer services while Beast Training is open, a merchant's wares while its window is
+  open (a Demon Trainer is known by its grimoires), the pet spell bank, the stable's pet lists, the target's
+  name, family and GUID. Nothing of Blizzard's is hooked, re-parented or hidden; the window is ours alone,
+  and the button on Beast Training or the merchant window is our own frame anchored to Blizzard's.
 - Every value the client hands over is checked for secrecy before it is looked at; a service, a pet or a
   target with a secret in it is left alone.
 - Nothing runs on a timer. Every entry point goes through a safe call, and every error is kept for the report.
@@ -76,5 +95,6 @@ resistances; everything else lives in some beast somewhere. This addon is the "s
 ## Tests
 
 `lua tests/run.lua` from the addon's folder (Lua 5.4; the addon's files run in a 5.1-shaped environment).
-The mock models the trainer window, the pet spellbook, the stable, units with families and GUIDs, and
-secret values. The table itself is checked: ranks in order, every family named, every teacher of a known family.
+The mock models the trainer window, a merchant's window, the pet spellbook, the stable, units with families
+and GUIDs, the player's class, and secret values. The table itself is checked: ranks in order, every family
+named, every teacher of a known family.

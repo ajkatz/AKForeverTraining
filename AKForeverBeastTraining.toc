@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Version: @project-version@
 ## Title: AKForeverBeastTraining
-## Notes: Every ability a hunter's pet can learn, rank by rank, with every beast that teaches it - and which ranks you have. Beast Training shows what you own; this shows where the rest is. '/aht'
+## Notes: Every ability a hunter's pet or a warlock's demon can learn, rank by rank, with every beast that teaches it or grimoire that sells it - and which ranks you have. Beast Training shows what you own; this shows where the rest is. '/abt'
 ## Author: Purrdee
 ## X-License: MIT
 ## IconTexture: Interface\AddOns\AKForeverBeastTraining\icon
@@ -9,6 +9,7 @@
 
 Core.lua
 Data.lua
+Demons.lua
 Lookup.lua
 Known.lua
 Window.lua

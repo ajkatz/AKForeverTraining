@@ -9,13 +9,14 @@ local Data = ns.Data
 local Lookup = {}
 ns.Lookup = Lookup
 
-Lookup.byName = {}      -- [ability name] = ability
+Lookup.byName = {}      -- [ability name] = ability (the hunter's and the warlock's alike)
 Lookup.byKey = {}       -- [ability key] = ability
 Lookup.families = {}    -- [family] = { ability names: the family's own first, then every family's }
-Lookup.familyList = {}  -- the families, sorted
+Lookup.familyList = {}  -- the beast families, sorted
 Lookup.beastsLower = {} -- [lower-cased beast name] = beast
 Lookup.beastsById = {}  -- [creature id] = beast
-Lookup.everyFamily = {} -- the abilities every family learns (Growl, Cower, Great Stamina, Natural Armor, the resistances)
+Lookup.everyFamily = {} -- the abilities every beast family learns (Growl, Cower, Great Stamina, Natural Armor, the resistances)
+Lookup.demonFamilies = {} -- [demon] = { ability names }
 
 ------------------------------------------------------------------------
 -- Build the indexes once
@@ -23,6 +24,7 @@ Lookup.everyFamily = {} -- the abilities every family learns (Growl, Cower, Grea
 local function build()
     local families = {}
     for _, ability in ipairs(Data.abilities) do
+        ability.class = "HUNTER"
         Lookup.byName[ability.name] = ability
         Lookup.byKey[ability.key] = ability
         if ability.all then
@@ -33,6 +35,17 @@ local function build()
                 table.insert(families[family], ability.name)
             end
         end
+    end
+    for _, ability in ipairs(Data.demons or {}) do
+        Lookup.byName[ability.name] = ability
+        Lookup.byKey[ability.key] = ability
+        for _, family in ipairs(ability.families) do
+            Lookup.demonFamilies[family] = Lookup.demonFamilies[family] or {}
+            table.insert(Lookup.demonFamilies[family], ability.name)
+        end
+    end
+    for _, list in pairs(Lookup.demonFamilies) do
+        table.sort(list)
     end
     for _, beast in pairs(Data.beasts) do
         families[beast.family] = families[beast.family] or {}
@@ -130,19 +143,27 @@ function Lookup.BeastById(id)
     return id and Lookup.beastsById[id] or nil
 end
 
--- the family a text names ("cat", "Birds of prey", "wind serpent"), or nil
+-- the family a text names ("cat", "Birds of prey", "wind serpent", "imp"), or nil
 function Lookup.Family(text)
     if type(text) ~= "string" or text == "" then
         return nil
     end
     local wanted = string.lower(string.gsub(text, "[^%a]", ""))
-    for _, family in ipairs(Lookup.familyList) do
-        local plain = string.lower(string.gsub(family, "[^%a]", ""))
-        if plain == wanted or plain .. "s" == wanted or plain .. "es" == wanted or (plain == "wolf" and wanted == "wolves") or (plain == "birdofprey" and wanted == "birdsofprey") then
-            return family
+    local function try(list)
+        for _, family in ipairs(list) do
+            local plain = string.lower(string.gsub(family, "[^%a]", ""))
+            if plain == wanted or plain .. "s" == wanted or plain .. "es" == wanted or (plain == "wolf" and wanted == "wolves") or (plain == "birdofprey" and wanted == "birdsofprey") then
+                return family
+            end
         end
+        return nil
     end
-    return nil
+    return try(Lookup.familyList) or try(Data.demonFamilies or {})
+end
+
+-- what a family - a beast's or a demon's - can learn
+function Lookup.FamilyAbilities(family)
+    return Lookup.families[family] or Lookup.demonFamilies[family]
 end
 
 -- the beasts whose name contains the text, lowest level first (at most `limit`)
@@ -234,8 +255,36 @@ function Lookup.Icon(ability)
 end
 
 function Lookup.FamilyIcon(family)
-    local icon = family and Data.familyIcons[family]
+    local icon = family and (Data.familyIcons[family] or (Data.demonIcons and Data.demonIcons[family]))
     return icon and ("Interface\\Icons\\" .. icon) or nil
+end
+
+-- the abilities of one class, in the data's order
+function Lookup.AbilitiesOf(class)
+    if class == "WARLOCK" then
+        return Data.demons or {}
+    end
+    return Data.abilities
+end
+
+function Lookup.IsDemon(family)
+    return Lookup.demonFamilies[family] ~= nil
+end
+
+-- "Grimoire of Firebolt (Rank 3)" -> the ability and the rank; nil for anything else
+function Lookup.Grimoire(itemName)
+    if type(itemName) ~= "string" then
+        return nil
+    end
+    local name, rank = string.match(itemName, "^Grimoire of (.-)%s*%(Rank (%d+)%)%s*$")
+    if not name then
+        name = string.match(itemName, "^Grimoire of (.-)%s*$")
+    end
+    local ability = name and Lookup.byName[name]
+    if not ability or ability.class ~= "WARLOCK" then
+        return nil
+    end
+    return ability, tonumber(rank) or 1
 end
 
 function Lookup.IconText(icon, size)

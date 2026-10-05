@@ -1,4 +1,4 @@
--- Diagnostics: '/aht diag' writes a report into the saved file - what the client offers (the trainer,
+-- Diagnostics: '/abt diag' writes a report into the saved file - what the client offers (the trainer,
 -- pet, stable and spellbook APIs), what was read of Beast Training, the pet and the stable, what the
 -- data holds, every error. Nothing in it is a frame; every value is checked before it is copied so that a
 -- secret cannot poison the file.
@@ -86,7 +86,7 @@ function Diagnostics:Collect()
     return sanitize(report)
 end
 
--- A report asked for with '/aht diag' is kept; the one taken at logout goes beside it.
+-- A report asked for with '/abt diag' is kept; the one taken at logout goes beside it.
 function Diagnostics:Save(asked)
     if not ns.db then
         return

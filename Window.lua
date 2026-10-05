@@ -1,9 +1,11 @@
--- Window: '/aht' - the list of every pet ability with its ranks, coloured by what you have, each rank
+-- Window: '/abt' - the list of every pet ability with its ranks, coloured by what you have, each rank
 -- opening onto the beasts that teach it; and a Beasts view that answers for any beast - typed, or your
 -- target - what it knows and what its family can learn. Every row leads with its icon: the ability's as
 -- the client draws it, the family's as the stable does.
 --
--- Beast Training gets a button that opens this window beside it ('/aht auto on' opens it by itself).
+-- Beast Training gets a button that opens this window beside it ('/abt auto on' opens it by itself); for a
+-- warlock the abilities are the demons', the Beasts view is a Demons view, and the button sits on the Demon
+-- Trainer's merchant window.
 --
 -- The window is ours alone: a plain frame with Blizzard's tooltip backdrop, dragged by its title, its
 -- place remembered; rows are plain buttons in a scroll frame. The button on Beast Training is our own
@@ -25,13 +27,28 @@ local BACKDROP = {
 }
 local COLOUR = {
     known = "|cff60ff60", pet = "|cff80d0ff", owned = "|cff80d0ff", trainer = "|cffffd100", nobody = "|cff9d9d9d", missing = "|cffff8080",
-    open = "|cff9d9d9d", unseen = "|cffc0c0c0",
+    open = "|cff9d9d9d", unseen = "|cffc0c0c0", innate = "|cff60ff60", buy = "|cffffd100", later = "|cff9d9d9d",
     dim = "|cff808080", head = "|cffffd100", text = "|cffffffff", note = "|cffabd473",
 }
 local WORD = {
     known = "known", pet = "your pet has it", owned = "a pet of yours has it", trainer = "the pet trainer sells it", nobody = "nobody known to teach it",
     missing = "not learned", open = "open Beast Training once", unseen = "not seen yet",
+    innate = "comes with the demon", buy = "the Demon Trainer sells it", later = "above your level",
 }
+
+-- copper as the game writes it: 1g 2s 50c
+local function money(copper)
+    if type(copper) ~= "number" then
+        return nil
+    end
+    local gold, silver, bronze = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+    local parts = {}
+    if gold > 0 then parts[#parts + 1] = gold .. "g" end
+    if silver > 0 then parts[#parts + 1] = silver .. "s" end
+    if bronze > 0 or #parts == 0 then parts[#parts + 1] = bronze .. "c" end
+    return table.concat(parts, " ")
+end
+Window.Money = money
 local EFFECT_MAX = 52 -- characters of a rank's effect on its row
 
 local window, widgets, rows = nil, {}, {}
@@ -137,7 +154,7 @@ local function build()
         Window:Show("abilities")
     end)
     w.abilities:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", PAD, 12)
-    w.beasts = button(window, "Beasts", 70, function()
+    w.beasts = button(window, ns.class == "WARLOCK" and "Demons" or "Beasts", 70, function()
         Window:Show("beasts")
     end)
     w.beasts:SetPoint("LEFT", w.abilities, "RIGHT", 4, 0)
@@ -304,8 +321,11 @@ Window.Effect = effectOf
 
 local function sortedAbilities()
     local list = {}
-    for _, ability in ipairs(ns.Data.abilities) do
+    for _, ability in ipairs(Lookup.AbilitiesOf(ns.class)) do
         list[#list + 1] = ability
+    end
+    if ns.class == "WARLOCK" then
+        return list -- demon by demon, as the data has them
     end
     table.sort(list, function(a, b)
         if a.all ~= b.all then
@@ -323,19 +343,20 @@ function Window:AbilityLines()
     local lines = {}
     local playerLevel = Known:PlayerLevel()
     for _, ability in ipairs(sortedAbilities()) do
+        local isDemon = ability.class == "WARLOCK"
         local known, total = 0, #ability.ranks
         for _, r in ipairs(ability.ranks) do
-            if Known:Learned(ability.name, r.rank) then
+            if (isDemon and Known:Status(ability.name, r.rank) == "known") or (not isDemon and Known:Learned(ability.name, r.rank)) then
                 known = known + 1
             end
         end
         local open = Window.expanded[ability.name]
         local summary
-        if not Known:EverRead() then
+        if not isDemon and not Known:EverRead() then
             summary = COLOUR.dim .. total .. " rank" .. (total == 1 and "" or "s") .. "|r"
         elseif known == total then
             summary = COLOUR.known .. "all " .. total .. " known|r"
-        elseif known == 0 and not Known:FamilySeen(ability) then
+        elseif known == 0 and not isDemon and not Known:FamilySeen(ability) then
             summary = COLOUR.unseen .. "not seen yet|r" .. COLOUR.dim .. ", " .. total .. " rank" .. (total == 1 and "" or "s") .. "|r"
         elseif known == 0 then
             summary = COLOUR.missing .. "none of " .. total .. "|r"
@@ -364,11 +385,22 @@ function Window:AbilityLines()
                 local status = Known:Status(ability.name, r.rank)
                 local key = name .. ":" .. r.rank
                 local rankOpen = Window.openRanks[key]
-                local cost = r.cost > 0 and (r.cost .. " TP") or "free"
+                local cost, levelWord
+                if isDemon then
+                    levelWord = "level"
+                    cost = r.innate and "with the demon" or (money(Known:Price(ability, r.rank)) or "Demon Trainer")
+                else
+                    levelWord = "pet level"
+                    cost = r.cost > 0 and (r.cost .. " TP") or "free"
+                end
                 local effect = effectOf(ability, r.rank)
-                local label = (rankOpen and "- " or "+ ") .. "Rank " .. r.rank .. COLOUR.dim .. "  pet level " .. r.level .. ", " .. cost .. (effect ~= "" and ("  -  " .. effect) or "") .. "|r"
+                local label = (rankOpen and "- " or "+ ") .. "Rank " .. r.rank .. COLOUR.dim .. "  " .. levelWord .. " " .. r.level .. ", " .. cost .. (effect ~= "" and ("  -  " .. effect) or "") .. "|r"
                 local rank = r.rank
-                line(lines, label, 1, statusText(status, ability), function()
+                local right = statusText(status, ability)
+                if status == "later" then
+                    right = COLOUR.later .. "at level " .. r.level .. "|r"
+                end
+                line(lines, label, 1, right, function()
                     Window.openRanks[key] = not Window.openRanks[key] or nil
                     Window:Render()
                 end)
@@ -381,7 +413,23 @@ function Window:AbilityLines()
                     elseif status == "owned" then
                         line(lines, COLOUR.owned .. Known:OwnedBy(ability.name, rank) .. " has it.|r", 2)
                     end
-                    if r.trainer then
+                    if isDemon then
+                        if r.innate then
+                            line(lines, COLOUR.innate .. "It comes with the " .. (ability.families[1] or "demon") .. ".|r", 2)
+                        else
+                            local trainers = {}
+                            for _, t in ipairs(Known:DemonTrainers()) do
+                                trainers[#trainers + 1] = t.name .. (t.zone and (" (" .. t.zone .. ")") or "")
+                            end
+                            local price = money(Known:Price(ability, rank))
+                            line(lines, icon(Lookup.Icon(ability), 14) .. COLOUR.buy .. (r.grimoire or ("Grimoire of " .. ability.name)) .. "|r" .. COLOUR.dim .. " - sold by the Demon Trainer"
+                                .. (#trainers > 0 and (": " .. table.concat(trainers, ", ")) or "") .. (price and (" for " .. price) or " - a Demon Trainer's window tells the price") .. "|r", 2)
+                            if status == "later" then
+                                local level = Known:PlayerLevel()
+                                line(lines, COLOUR.later .. "It needs level " .. r.level .. (level and ("; you are " .. level) or "") .. ".|r", 2)
+                            end
+                        end
+                    elseif r.trainer then
                         line(lines, COLOUR.trainer .. "The pet trainer teaches it.|r", 2)
                     else
                         local teachers = Lookup.Teachers(ability, rank)
@@ -413,14 +461,15 @@ end
 -- what a family can learn, each ability with the highest rank you have
 local function familyLines(lines, family)
     line(lines, icon(Lookup.FamilyIcon(family), 16) .. COLOUR.head .. family .. "|r" .. COLOUR.dim .. "  can learn:|r", 0)
-    for _, name in ipairs(Lookup.families[family] or {}) do
+    for _, name in ipairs(Lookup.FamilyAbilities(family) or {}) do
         local ability = Lookup.Ability(name)
+        local isDemon = ability and ability.class == "WARLOCK"
         local total = ability and #ability.ranks or 0
-        local highest = Known:HighestLearned(name)
+        local highest = isDemon and math.max(Known:HighestLearned(name), Known:HighestKnownByPets(name)) or Known:HighestLearned(name)
         local right
-        if not Known:EverRead() then
+        if not isDemon and not Known:EverRead() then
             right = COLOUR.dim .. total .. " rank" .. (total == 1 and "" or "s") .. "|r"
-        elseif highest == 0 and ability and not Known:FamilySeen(ability) then
+        elseif highest == 0 and ability and not isDemon and not Known:FamilySeen(ability) then
             right = COLOUR.unseen .. "not seen yet|r"
         elseif highest == 0 then
             right = COLOUR.missing .. "none of " .. total .. "|r"
@@ -460,8 +509,8 @@ local function beastLines(lines, beast, note)
                 Window:Show("abilities")
             end)
         end
-        if beast.family and Lookup.families[beast.family] then
-            line(lines, COLOUR.dim .. "Its family, " .. beast.family .. ", can learn: " .. table.concat(Lookup.families[beast.family], ", ") .. "|r", 1, "", function()
+        if beast.family and Lookup.FamilyAbilities(beast.family) then
+            line(lines, COLOUR.dim .. "Its family, " .. beast.family .. ", can learn: " .. table.concat(Lookup.FamilyAbilities(beast.family), ", ") .. "|r", 1, "", function()
                 Window.query = beast.family
                 Window:Render()
             end)
@@ -471,6 +520,13 @@ end
 
 function Window:BeastLines()
     local lines = {}
+    if ns.class == "WARLOCK" then
+        -- the demons: not tamed, not searched for - the four of them and what each can learn
+        for _, demon in ipairs(ns.Data.demonFamilies or {}) do
+            familyLines(lines, demon)
+        end
+        return lines
+    end
     local query = Window.query or ""
     local trimmed = string.gsub(query, "^%s+", "")
     trimmed = string.gsub(trimmed, "%s+$", "")
@@ -515,7 +571,7 @@ function Window:BeastLines()
     local target = Window.target
     if target and target.name and string.lower(target.name) == string.lower(trimmed) and not target.beast then
         line(lines, COLOUR.note .. "Your target, " .. target.name .. (target.family and (" (" .. target.family .. ")") or "") .. ", is not in the table - tame it and the addon will note what it knows.|r", 0)
-        if target.family and Lookup.families[target.family] then
+        if target.family and Lookup.FamilyAbilities(target.family) then
             familyLines(lines, target.family)
         end
     end
@@ -525,22 +581,34 @@ end
 ------------------------------------------------------------------------
 -- Rendering
 ------------------------------------------------------------------------
+local function when(at)
+    return (type(date) == "function" and type(at) == "number") and date("%b %d %H:%M", at) or "?"
+end
+
 local function infoText()
     local parts = {}
     local pet = Known.pet
+    local warlock = ns.class == "WARLOCK"
+    local word = warlock and "Demon" or "Pet"
     if pet then
-        parts[#parts + 1] = "Pet: " .. icon(Lookup.FamilyIcon(pet.family), 14) .. COLOUR.head .. pet.name .. "|r" .. (pet.family and (" (" .. pet.family .. (pet.level and (" " .. pet.level) or "") .. ")") or "")
+        parts[#parts + 1] = word .. ": " .. icon(Lookup.FamilyIcon(pet.family), 14) .. COLOUR.head .. pet.name .. "|r" .. (pet.family and (" (" .. pet.family .. (pet.level and (" " .. pet.level) or "") .. ")") or "")
     else
-        parts[#parts + 1] = COLOUR.dim .. "No pet at your side|r"
+        parts[#parts + 1] = COLOUR.dim .. "No " .. string.lower(word) .. " at your side|r"
+    end
+    if warlock then
+        if ns.cdb and ns.cdb.merchantAt then
+            parts[#parts + 1] = "Demon Trainer read " .. when(ns.cdb.merchantAt)
+        else
+            parts[#parts + 1] = COLOUR.dim .. "Open a Demon Trainer's window once: the prices come from there|r"
+        end
+        return table.concat(parts, COLOUR.dim .. "  |  |r")
     end
     local total, used = Known:Points()
     if total then
         parts[#parts + 1] = COLOUR.head .. (total - used) .. "|r of " .. total .. " training points free"
     end
     if Known:EverRead() then
-        local at = ns.cdb.trainerAt
-        local when = (type(date) == "function" and type(at) == "number") and date("%b %d %H:%M", at) or "?"
-        parts[#parts + 1] = "Beast Training read " .. when
+        parts[#parts + 1] = "Beast Training read " .. when(ns.cdb.trainerAt)
     else
         parts[#parts + 1] = COLOUR.missing .. "Open Beast Training once: that is where what you have learned is read|r"
     end
@@ -565,7 +633,7 @@ function Window:Render()
     end
     widgets.content:SetHeight(math.max(ROW, #lines * ROW))
     widgets.info:SetText(infoText())
-    local beasts = Window.view == "beasts"
+    local beasts = Window.view == "beasts" and ns.class ~= "WARLOCK"
     widgets.search:SetShown(beasts)
     widgets.target:SetShown(beasts)
     if beasts and widgets.search:GetText() ~= Window.query then
@@ -635,24 +703,18 @@ function Window:UseTarget()
 end
 
 ------------------------------------------------------------------------
--- The button on Beast Training
+-- The button on Beast Training - and on the Demon Trainer's window
 ------------------------------------------------------------------------
-local function trainerFrame()
-    local frame = ClassTrainerFrame
+local function blizzardFrame(name)
+    local frame = _G[name]
     if type(frame) == "table" and type(frame.IsShown) == "function" then
         return frame
     end
     return nil
 end
 
-local function placeTrainerButton()
-    if not Known.AtPetTrainer() then
-        return
-    end
-    local frame = trainerFrame()
-    if not frame then
-        return
-    end
+-- the one button, hung on whichever of the two windows is open
+local function placeButton(frame)
     if not trainerButton then
         trainerButton = CreateFrame("Button", "AKForeverBeastTrainingTrainerButton", UIParent, "UIPanelButtonTemplate")
         trainerButton:SetSize(118, 22)
@@ -660,11 +722,12 @@ local function placeTrainerButton()
         trainerButton:SetFrameStrata("HIGH")
         trainerButton:SetScript("OnClick", function()
             ns.SafeCall(function()
-                Window:Dock(trainerFrame())
+                Window:Dock(Window.buttonFrame)
             end)
         end)
         Window.trainerButton = trainerButton
     end
+    Window.buttonFrame = frame
     trainerButton:ClearAllPoints()
     trainerButton:SetPoint("TOPLEFT", frame, "TOPRIGHT", -2, -34)
     trainerButton:Show()
@@ -674,10 +737,40 @@ local function placeTrainerButton()
     end
 end
 
+local function placeTrainerButton()
+    if not Known.AtPetTrainer() then
+        return
+    end
+    local frame = blizzardFrame("ClassTrainerFrame")
+    if frame then
+        placeButton(frame)
+    end
+end
+
+local function placeMerchantButton()
+    if not Known.atDemonTrainer then
+        return
+    end
+    local frame = blizzardFrame("MerchantFrame")
+    if frame then
+        placeButton(frame)
+    end
+end
+
+local function hideButton()
+    if trainerButton then
+        trainerButton:Hide()
+    end
+    Window.buttonFrame = nil
+    if Window.autoOpened then
+        Window:Close()
+    end
+end
+
 ns:On("TRAINER_SHOW", function()
     placeTrainerButton()
     -- Blizzard's trainer window is loaded on demand: a moment later it is there
-    if not trainerFrame() and C_Timer and type(C_Timer.After) == "function" then
+    if not blizzardFrame("ClassTrainerFrame") and C_Timer and type(C_Timer.After) == "function" then
         C_Timer.After(0, function()
             ns.SafeCall(placeTrainerButton)
         end)
@@ -688,18 +781,20 @@ ns:On("TRAINER_UPDATE", function()
         placeTrainerButton()
     end
 end)
-ns:On("TRAINER_CLOSED", function()
-    if trainerButton then
-        trainerButton:Hide()
-    end
-    if Window.autoOpened then
-        Window:Close()
-    end
-end)
+ns:On("TRAINER_CLOSED", hideButton)
+-- the Demon Trainer: known for one by its wares, which Known reads on the same event first
+for _, event in ipairs({ "MERCHANT_SHOW", "MERCHANT_UPDATE" }) do
+    ns:On(event, function()
+        if Known.atDemonTrainer and not (trainerButton and trainerButton:IsShown()) then
+            placeMerchantButton()
+        end
+    end)
+end
+ns:Listen("MERCHANT_GONE", hideButton)
 
 function Window:Describe()
     return { built = window ~= nil, shown = window and window:IsShown() or false, view = Window.view, lines = Window.lines and #Window.lines or 0, query = Window.query,
-        docked = Window.docked or false, trainerButton = trainerButton and trainerButton:IsShown() or false }
+        docked = Window.docked or false, trainerButton = trainerButton and trainerButton:IsShown() or false, class = ns.class }
 end
 
 ns:Listen("KNOWN_CHANGED", function()
@@ -711,20 +806,20 @@ end)
 ------------------------------------------------------------------------
 -- Commands
 ------------------------------------------------------------------------
-ns:RegisterCommand("show", "open the window ('/aht' alone does too); '/aht show beasts' opens the Beasts view", function(rest)
+ns:RegisterCommand("show", "open the window ('/abt' alone does too); '/abt show beasts' opens the Beasts view (a warlock's Demons view)", function(rest)
     Window:Show(string.lower(rest or "") == "beasts" and "beasts" or "abilities")
 end)
 
-ns:RegisterCommand("find", "'/aht find <beast or family>': what it knows and what its family can learn, printed to chat", function(rest)
+ns:RegisterCommand("find", "'/abt find <beast, family or demon>': what it knows and what its family can learn, printed to chat", function(rest)
     local wanted = string.gsub(rest or "", "^%s+", "")
     wanted = string.gsub(wanted, "%s+$", "")
     if wanted == "" then
-        ns:Print("usage: /aht find <beast or family>")
+        ns:Print("usage: /abt find <beast, family or demon>")
         return
     end
     local family = Lookup.Family(wanted)
     if family then
-        ns:Print(family .. " can learn: " .. table.concat(Lookup.families[family], ", ") .. ".")
+        ns:Print(family .. " can learn: " .. table.concat(Lookup.FamilyAbilities(family) or {}, ", ") .. ".")
     end
     local matches = Lookup.FindBeasts(wanted, 8)
     for _, beast in ipairs(matches) do
@@ -746,9 +841,9 @@ end)
 ns:RegisterCommand("auto", "'on': the window opens beside Beast Training by itself; 'off' (default): the button on Beast Training opens it", function(rest)
     local word = string.lower(rest or "")
     if word ~= "on" and word ~= "off" then
-        ns:Print("usage: /aht auto on | off   (now: " .. (ns:GetOption("auto") and "on" or "off") .. ")")
+        ns:Print("usage: /abt auto on | off   (now: " .. (ns:GetOption("auto") and "on" or "off") .. ")")
         return
     end
     ns:SetOption("auto", word == "on")
-    ns:Print("beside Beast Training: " .. (word == "on" and "opens by itself." or "the button opens it."))
+    ns:Print("beside " .. (ns.class == "WARLOCK" and "the Demon Trainer" or "Beast Training") .. ": " .. (word == "on" and "opens by itself." or "the button opens it."))
 end)

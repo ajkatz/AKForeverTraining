@@ -23,7 +23,9 @@ local Lookup = ns.Lookup
 
 local FRESH_AFTER = 60 -- seconds after the character's first login before a new pet counts as freshly tamed
 
-Known.counts = { trainerReads = 0, emptyTrainerReads = 0, petReads = 0, stableReads = 0, chatLearned = 0, heard = 0, heardSecret = 0 }
+Known.counts = { trainerReads = 0, emptyTrainerReads = 0, petReads = 0, stableReads = 0, chatLearned = 0, heard = 0, heardSecret = 0, merchantReads = 0 }
+Known.lastMerchant = nil   -- the last merchant window read: { vendor, grimoires, items }
+Known.atDemonTrainer = false
 Known.lastTrainer = nil -- the last Beast Training read, for the report: { at, family, services = { {name, rank, type, cost, level} } }
 Known.pet = nil         -- the pet at your side: { name, family, level, id, knows = { [ability] = { [rank] = true } } }
 Known.pendingSpellText = false
@@ -373,6 +375,60 @@ function Known:ReadStable()
     return read
 end
 
+------------------------------------------------------------------------
+-- The Demon Trainer: a merchant whose wares are grimoires. Its window gives each grimoire's price - the
+-- beta's prices are not published - and the trainer's name and zone are kept for the window's words.
+------------------------------------------------------------------------
+function Known:ReadMerchant()
+    local count = ns.Readable(GetMerchantNumItems)
+    count = count and readableNumber(count[1]) or 0
+    local seen, vendor = 0, nil
+    for index = 1, count do
+        local info = ns.Readable(GetMerchantItemInfo, index)
+        local name = info and ns.ReadableString(info[1])
+        local ability, rank = Lookup.Grimoire(name)
+        if ability then
+            local price = readableNumber(info[3])
+            ns.db.grimoires[ability.name] = ns.db.grimoires[ability.name] or {}
+            ns.db.grimoires[ability.name][rank] = { price = price, at = now() }
+            recordIcon(ability.name, info[2])
+            seen = seen + 1
+        end
+    end
+    if seen > 0 then
+        local npc = ns.Readable(UnitName, "npc")
+        vendor = npc and ns.ReadableString(npc[1])
+        if vendor then
+            local zone = ns.Readable(GetZoneText)
+            ns.db.demonTrainers[vendor] = (zone and ns.ReadableString(zone[1])) or ns.db.demonTrainers[vendor] or true
+        end
+        ns.cdb.merchantAt = now()
+        Known.counts.merchantReads = Known.counts.merchantReads + 1
+        ns:Log("merchant", { vendor = vendor, grimoires = seen })
+    end
+    Known.atDemonTrainer = seen > 0
+    Known.lastMerchant = { vendor = vendor, grimoires = seen, items = count }
+    ns:Fire("KNOWN_CHANGED")
+    return seen
+end
+
+-- the price of a grimoire, in copper, when a Demon Trainer's window has shown it
+function Known:Price(ability, rank)
+    local a = type(ability) == "table" and ability or Lookup.Ability(ability)
+    local entry = a and ns.db and ns.db.grimoires[a.name] and ns.db.grimoires[a.name][rank]
+    return entry and entry.price or nil
+end
+
+-- the Demon Trainers met: { { name, zone } }, by name
+function Known:DemonTrainers()
+    local list = {}
+    for name, zone in pairs(ns.db and ns.db.demonTrainers or {}) do
+        list[#list + 1] = { name = name, zone = type(zone) == "string" and zone or nil }
+    end
+    table.sort(list, function(a, b) return a.name < b.name end)
+    return list
+end
+
 -- "You have learned a new spell: [Furious Howl]." - the line that means you have it for good, with a
 -- link or in words, from the system chat or the on-screen text. With a link, the spell's own rank text
 -- names the rank; until the client has loaded it, the spell is asked for and settled when it arrives.
@@ -505,12 +561,52 @@ function Known:FamilySeen(ability)
     return false
 end
 
+-- the highest rank any pet of yours carries, the one at your side included, or 0
+function Known:HighestKnownByPets(ability)
+    local highest = 0
+    for _, pet in pairs(ns.cdb and ns.cdb.pets or {}) do
+        for rank in pairs(pet.knows and pet.knows[ability] or {}) do
+            if rank > highest then
+                highest = rank
+            end
+        end
+    end
+    local pet = Known.pet
+    for rank in pairs(pet and pet.knows and pet.knows[ability] or {}) do
+        if rank > highest then
+            highest = rank
+        end
+    end
+    return highest
+end
+
+-- A warlock's rank: "known" (the demon knows it - at your side or any demon of yours; a demon keeps what it
+-- learned), "innate" (it comes with the demon), "buy" (the Demon Trainer sells it at your level) or
+-- "later" (above your level)
+function Known:DemonStatus(ability, r, rank)
+    -- a demon's spellbook carries only its highest rank of a spell: the ranks below that are behind you
+    if Known:HighestLearned(ability.name) >= rank or Known:HighestKnownByPets(ability.name) >= rank then
+        return "known"
+    end
+    if r and r.innate then
+        return "innate"
+    end
+    local level = Known:PlayerLevel()
+    if level and r and r.level and level < r.level then
+        return "later"
+    end
+    return "buy"
+end
+
 -- "known" (learned), "pet" (your pet has it, not yet learned), "owned" (another pet of yours has it),
 -- "open" (Beast Training never read), "unseen" (never read with a pet of its family out), "trainer" (the
 -- pet trainer sells it), "nobody" (no beast known to teach it) or "missing" (a beast teaches it; you have not learned it)
 function Known:Status(ability, rank)
     local r, a = Lookup.Rank(ability, rank)
     local name = a and a.name or ability
+    if a and a.class == "WARLOCK" then
+        return Known:DemonStatus(a, r, rank)
+    end
     if Known:Learned(name, rank) then
         return "known"
     end
@@ -583,6 +679,7 @@ function Known:Describe()
         seenFamilies = ns.cdb and ns.cdb.seenFamilies, firstLogin = ns.cdb and ns.cdb.firstLogin,
         pet = Known.pet, pets = ns.cdb and ns.cdb.pets, beastsLearned = beastsLearned, lastTrainer = Known.lastTrainer,
         pendingSpellText = Known.pendingSpellText, pendingLearn = Known.pendingLearn, icons = ns.db and ns.db.icons, spellRanks = ns.db and ns.db.spellRanks,
+        class = ns.class, lastMerchant = Known.lastMerchant, merchantAt = ns.cdb and ns.cdb.merchantAt, grimoires = ns.db and ns.db.grimoires, demonTrainers = ns.db and ns.db.demonTrainers,
     }
 end
 
@@ -624,6 +721,15 @@ for _, event in ipairs({ "PET_STABLE_SHOW", "PET_STABLE_UPDATE" }) do
 end
 ns:On("CHAT_MSG_SYSTEM", function(_, text)
     onLearnedMessage(text, "chat")
+end)
+for _, event in ipairs({ "MERCHANT_SHOW", "MERCHANT_UPDATE" }) do
+    ns:On(event, function()
+        Known:ReadMerchant()
+    end)
+end
+ns:On("MERCHANT_CLOSED", function()
+    Known.atDemonTrainer = false
+    ns:Fire("MERCHANT_GONE")
 end)
 ns:On("UI_INFO_MESSAGE", function(_, _, text)
     onLearnedMessage(text, "screen")

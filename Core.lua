@@ -3,7 +3,7 @@
 --
 -- The mission of this addon family, built for the WoW: Forever game mode: minimalistic UI additions that
 -- bring out the utility Blizzard's UI does not give - minimal in nature, no Lua errors, always smooth. So:
--- nothing runs on a timer, every entry point goes through ns.SafeCall, and every error is kept for /aht diag.
+-- nothing runs on a timer, every entry point goes through ns.SafeCall, and every error is kept for /abt diag.
 --
 -- What this addon is for: a hunter's pet learns its abilities from the beasts of the world - a rank at a
 -- time, from a beast that knows it - and Blizzard's Beast Training shows only what you already have. This
@@ -76,7 +76,7 @@ function ns.ReadableString(value)
 end
 
 ------------------------------------------------------------------------
--- Safe calls: every distinct error is kept for /aht diag.
+-- Safe calls: every distinct error is kept for /abt diag.
 ------------------------------------------------------------------------
 ns.errors = {}
 
@@ -98,7 +98,7 @@ function ns.SafeCall(fn, ...)
 end
 
 ------------------------------------------------------------------------
--- Session log (ring buffer), saved with /aht diag and on logout
+-- Session log (ring buffer), saved with /abt diag and on logout
 ------------------------------------------------------------------------
 local LOG_MAX = 80
 ns.sessionLog = {}
@@ -170,7 +170,7 @@ end
 ------------------------------------------------------------------------
 local OPTION_DEFAULTS = {
     enabled = true,
-    auto = false, -- open the window beside Beast Training whenever that opens ('/aht auto on'); the button on it is always there
+    auto = false, -- open the window beside Beast Training / the Demon Trainer whenever that opens ('/abt auto on'); the button on it is always there
 }
 
 -- Realm names are squeezed ("Classic Beta PvE" -> "ClassicBetaPvE"): GetRealmName() gives the spaced
@@ -274,6 +274,8 @@ local function initDB()
     db.beasts = db.beasts or {} -- what tamed pets taught about beasts: [creature name] = { family, level, zone, knows = { [ability] = { [rank] = true } }, id }
     db.icons = db.icons or {}   -- [ability name] = the texture the client showed for it (Beast Training, the spellbook)
     db.spellRanks = db.spellRanks or {} -- [spell id] = { name, rank }: every pet ability spell seen with its rank, so a link in chat names its rank at once
+    db.grimoires = db.grimoires or {}   -- [ability name] = { [rank] = { price, at } }: the Demon Trainer's prices, read from its window
+    db.demonTrainers = db.demonTrainers or {} -- [npc name] = zone: the Demon Trainers met
 
     ns.db = db
     ns.cdb = { options = {}, learned = {}, pets = {}, seenFamilies = {} } -- a stand-in until bindProfile, at PLAYER_LOGIN
@@ -294,7 +296,7 @@ function ns:SetOption(key, value)
 end
 
 ------------------------------------------------------------------------
--- Slash commands: modules register their own sub-commands; '/aht' alone opens the window
+-- Slash commands: modules register their own sub-commands; '/abt' alone opens the window ('/aht' is the old spelling)
 ------------------------------------------------------------------------
 local commands, commandOrder = {}, {}
 
@@ -319,7 +321,7 @@ SlashCmdList["AKFOREVERBEASTTRAINING"] = function(message)
     end
     ns:Print("v" .. ns.version .. " commands:")
     for _, commandName in ipairs(commandOrder) do
-        print("   |cffffd100/aht " .. commandName .. "|r - " .. commands[commandName].help)
+        print("   |cffffd100/abt " .. commandName .. "|r - " .. commands[commandName].help)
     end
 end
 
@@ -333,9 +335,21 @@ ns:On("ADDON_LOADED", function(_, addonName)
     initDB()
 end)
 
+-- the class decides which half of the table is yours: a hunter's beasts, or a warlock's demons
+local function readClass()
+    local class
+    if UnitClass then
+        local _, token = UnitClass("player")
+        class = readable(token)
+    end
+    ns.class = class or "HUNTER"
+end
+
 ns:On("PLAYER_LOGIN", function()
     bindProfile()
+    readClass()
     ns:Log("login", {
+        class = ns.class,
         version = ns.version,
         character = ns.characterKey,
         loads = ns.db and ns.db.loads,

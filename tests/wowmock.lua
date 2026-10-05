@@ -15,7 +15,7 @@ local Mock = {}
 
 local REAL_PRINT = print
 local ADDON = "AKForeverBeastTraining"
-local FILES = { "Core.lua", "Data.lua", "Lookup.lua", "Known.lua", "Window.lua", "Diagnostics.lua" }
+local FILES = { "Core.lua", "Data.lua", "Demons.lua", "Lookup.lua", "Known.lua", "Window.lua", "Diagnostics.lua" }
 
 Mock.SECRET = setmetatable({}, { __tostring = function() return "<SECRET>" end })
 
@@ -114,6 +114,7 @@ function Mock.install(options)
         trainerType = nil, services = {}, points = { total = 0, used = 0 },
         units = { player = { name = "Purr Gola", first = "Purr", last = "Gola", level = options.level or 30, guid = "Player-1-000000A1" } },
         petSpells = {}, stable = { active = {}, stabled = {} }, spells = {}, zone = "Mulgore", realm = "ClassicBetaPvE", requested = {},
+        class = options.class or "HUNTER", merchant = {},
     }
     local state = Mock.state
 
@@ -161,6 +162,14 @@ function Mock.install(options)
     global("UnitGUID", function(token) local u = unit(token); return u and u.guid or nil end)
     global("UnitCreatureFamily", function(token) local u = unit(token); if not u then return nil end; return u.familySecret and Mock.SECRET or u.family end)
     global("UnitCreatureType", function(token) local u = unit(token); return u and (u.creatureType or (u.family and "Beast") or "Humanoid") or nil end)
+    global("UnitClass", function(token) if token ~= "player" then return nil end; return state.class == "WARLOCK" and "Warlock" or "Hunter", state.class end)
+    -- a merchant's wares: { { name, price (copper), texture } }
+    global("GetMerchantNumItems", function() return #state.merchant end)
+    global("GetMerchantItemInfo", function(index)
+        local item = state.merchant[index]
+        if not item then return nil end
+        return item.name, item.texture, item.price or 0, 1, -1, true, true, nil
+    end)
 
     global("Enum", {
         TrainerType = { General = 0, TalentsObsolete = 1, Tradeskills = 2, Pet = 3 },
@@ -190,7 +199,7 @@ function Mock.install(options)
             local s = state.petSpells[index]
             if not s then return nil end
             if s.secret then return Mock.SECRET end
-            return { actionID = s.id or index, spellID = s.id or index, itemType = 1, name = s.name, subName = s.sub or "", iconID = 1, isPassive = s.passive or false }
+            return { actionID = s.id or index, spellID = s.id or index, itemType = 1, name = s.name, subName = s.sub or "", iconID = s.icon, isPassive = s.passive or false }
         end,
     })
     global("C_Spell", {
@@ -285,6 +294,28 @@ function Mock.trainer(services, points)
     ClassTrainerFrame:Show()
     Mock.fire("TRAINER_SHOW")
     Mock.runTimers()
+end
+
+-- a merchant's window opens with these wares; a Demon Trainer's are grimoires: { { name = "Grimoire of Firebolt (Rank 2)", price = 2500 } }
+function Mock.merchant(items, npcName)
+    local state = Mock.state
+    state.merchant = items or {}
+    state.units.npc = { name = npcName or "Kurgul", level = 30 }
+    if not _G.MerchantFrame then
+        newWidget("Frame", "MerchantFrame", UIParent)
+    end
+    MerchantFrame:Show()
+    Mock.fire("MERCHANT_SHOW")
+    Mock.runTimers()
+end
+
+function Mock.leaveMerchant()
+    Mock.state.merchant = {}
+    Mock.state.units.npc = nil
+    if _G.MerchantFrame then
+        MerchantFrame:Hide()
+    end
+    Mock.fire("MERCHANT_CLOSED")
 end
 
 -- a line of the system chat ("You have learned a new ability: Bite (Rank 2).")
