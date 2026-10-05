@@ -381,8 +381,8 @@ scenario("Beast Training gets a button that opens the window beside it; '/abt au
     Mock.trainer(TRAINING, { total = 21, used = 5 })
     local button = AKForeverBeastTrainingTrainerButton
     check(button and button:IsShown(), "the button is on Beast Training")
-    local _, relativeTo = button:GetPoint(1)
-    equal(relativeTo, ClassTrainerFrame, "anchored to Blizzard's trainer window")
+    local point, relativeTo, relativePoint = button:GetPoint(1)
+    equal(relativeTo, ClassTrainerFrame.FilterDropdown, "inside Blizzard's trainer window, left of its Filters dropdown"); equal(point, "RIGHT"); equal(relativePoint, "LEFT")
     check(not (ns.Window.window and ns.Window.window:IsShown()), "the window waits for the click")
     button:Click()
     check(ns.Window.window:IsShown(), "the click opens it"); equal(ns.Window.docked, true)

@@ -24,8 +24,9 @@ the rest, 16 in all - from the grimoires the Demon Trainer sells for gold, rank 
 of Firebolt, Torment, Lash of Pain and Devour Magic comes with the demon. The addon says which rank each
 demon of yours carries and what the next one costs.
 
-**`/abt`** opens the window; so does the **Where to learn** button that appears on Beast Training - and on
-the Demon Trainer's window for a warlock (`/abt auto on` opens the window beside either by itself).
+**`/abt`** opens the window; so does the **Where to learn** button that appears inside Beast Training, left
+of its Filters dropdown - and at the right edge of the Demon Trainer's window for a warlock (`/abt auto on`
+opens the window beside either by itself).
 
 - **Abilities** - every ability with its icon, its families as icons, and its ranks with pet level,
   training-point cost and what the rank does ("31 to 37 damage", "increased by 50"), each coloured: known

@@ -291,6 +291,8 @@ function Mock.trainer(services, points)
     if not _G.ClassTrainerFrame then
         newWidget("Frame", "ClassTrainerFrame", UIParent)
     end
+    -- Forever's trainer window is retail's: a Filters dropdown at its top right (TOPRIGHT -13, -35)
+    ClassTrainerFrame.FilterDropdown = ClassTrainerFrame.FilterDropdown or CreateFrame("Button", nil, ClassTrainerFrame)
     ClassTrainerFrame:Show()
     Mock.fire("TRAINER_SHOW")
     Mock.runTimers()

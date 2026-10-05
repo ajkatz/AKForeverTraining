@@ -734,7 +734,15 @@ local function placeButton(frame)
     end
     Window.buttonFrame = frame
     trainerButton:ClearAllPoints()
-    trainerButton:SetPoint("TOPLEFT", frame, "TOPRIGHT", -2, -34)
+    -- Beast Training: inside the window, left of its Filters dropdown - a pet trainer shows no skill bar in
+    -- that row, so it is free. The Demon Trainer's merchant window has a wider dropdown there: the button
+    -- stays at its right edge.
+    local filter = frame == ClassTrainerFrame and type(frame.FilterDropdown) == "table" and frame.FilterDropdown or nil
+    if filter then
+        trainerButton:SetPoint("RIGHT", filter, "LEFT", -6, 0)
+    else
+        trainerButton:SetPoint("TOPLEFT", frame, "TOPRIGHT", -2, -34)
+    end
     trainerButton:Show()
     if ns:GetOption("auto") and not (window and window:IsShown()) then
         Window.autoOpened = true
