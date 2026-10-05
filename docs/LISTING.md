@@ -1,6 +1,6 @@
 # Marketplace listing text (copy / paste)
 
-**Name:** AKForeverHunterTraining
+**Name:** AKForeverBeastTraining
 **Category:** Hunter (second: Companions / Pets, if offered)
 **Game version:** World of Warcraft: Forever (1.60.1)
 **License:** MIT
@@ -29,9 +29,9 @@ In Forever, as in Classic, your pet learns Bite 4 from a beast that knows Bite 4
 
 Table from Petopia Forever and ForeverChanges (beta data, October 2026). Settings are saved per character.
 
-Source and issues: https://github.com/ajkatz/AKForeverHunterTraining
+Source and issues: https://github.com/ajkatz/AKForeverBeastTraining
 
 ## Logo and screenshots
 
-Logo (400 x 400): `..\ForeverBranding\out\AKForeverHunterTraining\logo-400.png` (master: `logo-1024.png`).
+Logo (400 x 400): `..\ForeverBranding\out\AKForeverBeastTraining\logo-400.png` (master: `logo-1024.png`).
 Screenshot to take in game: the Abilities view with Bite opened onto its ranks and a rank onto its beasts.

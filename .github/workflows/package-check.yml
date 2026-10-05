@@ -29,11 +29,11 @@ jobs:
             echo "== $zip"
             unzip -l "$zip"
             echo "== the TOC inside"
-            unzip -p "$zip" AKForeverHunterTraining/AKForeverHunterTraining.toc
+            unzip -p "$zip" AKForeverBeastTraining/AKForeverBeastTraining.toc
           done
       - uses: actions/upload-artifact@v7
         with:
-          name: AKForeverHunterTraining-package-check
+          name: AKForeverBeastTraining-package-check
           path: .release/*.zip
           include-hidden-files: true # (.release is a dot folder)
           if-no-files-found: ignore # (a tagged commit packages nothing here)

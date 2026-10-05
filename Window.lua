@@ -87,7 +87,7 @@ local function build()
         return
     end
     local template = (type(BackdropTemplateMixin) == "table") and "BackdropTemplate" or nil
-    window = CreateFrame("Frame", "AKForeverHunterTrainingWindow", UIParent, template)
+    window = CreateFrame("Frame", "AKForeverBeastTrainingWindow", UIParent, template)
     window:SetSize(WIDTH, HEIGHT)
     window:SetFrameStrata("MEDIUM")
     window:SetClampedToScreen(true)
@@ -116,7 +116,7 @@ local function build()
     local w = widgets
     w.title = text(window, "GameFontNormal")
     w.title:SetPoint("TOPLEFT", window, "TOPLEFT", PAD, -10)
-    w.title:SetText("AKForeverHunterTraining")
+    w.title:SetText("AKForeverBeastTraining")
     w.info = text(window, "GameFontHighlightSmall")
     w.info:SetPoint("TOPLEFT", window, "TOPLEFT", PAD, -28)
     w.info:SetPoint("RIGHT", window, "RIGHT", -30, 0)
@@ -126,7 +126,7 @@ local function build()
         ns.SafeCall(Window.Close, Window)
     end)
 
-    w.scroll = CreateFrame("ScrollFrame", "AKForeverHunterTrainingScroll", window, "UIPanelScrollFrameTemplate")
+    w.scroll = CreateFrame("ScrollFrame", "AKForeverBeastTrainingScroll", window, "UIPanelScrollFrameTemplate")
     w.scroll:SetPoint("TOPLEFT", window, "TOPLEFT", PAD, -48)
     w.scroll:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -PAD - 20, 44)
     w.content = CreateFrame("Frame", nil, w.scroll)
@@ -146,7 +146,7 @@ local function build()
     end)
     w.refresh:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -PAD, 12)
 
-    w.search = CreateFrame("EditBox", "AKForeverHunterTrainingSearch", window, "InputBoxTemplate")
+    w.search = CreateFrame("EditBox", "AKForeverBeastTrainingSearch", window, "InputBoxTemplate")
     w.search:SetSize(200, 20)
     w.search:SetPoint("LEFT", w.beasts, "RIGHT", 14, 0)
     w.search:SetAutoFocus(false)
@@ -654,7 +654,7 @@ local function placeTrainerButton()
         return
     end
     if not trainerButton then
-        trainerButton = CreateFrame("Button", "AKForeverHunterTrainingTrainerButton", UIParent, "UIPanelButtonTemplate")
+        trainerButton = CreateFrame("Button", "AKForeverBeastTrainingTrainerButton", UIParent, "UIPanelButtonTemplate")
         trainerButton:SetSize(118, 22)
         trainerButton:SetText("Where to learn")
         trainerButton:SetFrameStrata("HIGH")

@@ -1,4 +1,4 @@
--- AKForeverHunterTraining core: namespace, safe calls, event dispatch, message bus, saved variables,
+-- AKForeverBeastTraining core: namespace, safe calls, event dispatch, message bus, saved variables,
 -- session log and slash commands.
 --
 -- The mission of this addon family, built for the WoW: Forever game mode: minimalistic UI additions that
@@ -23,7 +23,7 @@ if string.find(ns.version, "@", 1, true) then
 end
 ns.version = (string.gsub(ns.version, "^v", ""))
 
-local PRINT_PREFIX = "|cffabd473AKForeverHunterTraining|r: "
+local PRINT_PREFIX = "|cffabd473AKForeverBeastTraining|r: "
 
 function ns:Print(...)
     local parts = {}
@@ -256,13 +256,13 @@ local function bindProfile()
 end
 
 local function initDB()
-    if type(AKForeverHunterTrainingDB) ~= "table" then
-        AKForeverHunterTrainingDB = {}
+    if type(AKForeverBeastTrainingDB) ~= "table" then
+        AKForeverBeastTrainingDB = {}
         ns.savedStateSource = "none (first run, or the client did not load it)"
     else
         ns.savedStateSource = "client"
     end
-    local db = AKForeverHunterTrainingDB
+    local db = AKForeverBeastTrainingDB
 
     db.schema = db.schema or 1
     db.loads = (db.loads or 0) + 1
@@ -303,9 +303,10 @@ function ns:RegisterCommand(name, help, fn)
     commandOrder[#commandOrder + 1] = name
 end
 
-SLASH_AKFOREVERHUNTERTRAINING1 = "/akforeverhuntertraining"
-SLASH_AKFOREVERHUNTERTRAINING2 = "/aht"
-SlashCmdList["AKFOREVERHUNTERTRAINING"] = function(message)
+SLASH_AKFOREVERBEASTTRAINING1 = "/akforeverbeasttraining"
+SLASH_AKFOREVERBEASTTRAINING2 = "/abt"
+SLASH_AKFOREVERBEASTTRAINING3 = "/aht"
+SlashCmdList["AKFOREVERBEASTTRAINING"] = function(message)
     local name, rest = string.match(message or "", "^%s*(%S*)%s*(.-)%s*$")
     local command = commands[string.lower(name or "")]
     if command then

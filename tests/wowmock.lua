@@ -1,4 +1,4 @@
--- Stand-in for the WoW client, enough to run AKForeverHunterTraining under a plain Lua interpreter. Same
+-- Stand-in for the WoW client, enough to run AKForeverBeastTraining under a plain Lua interpreter. Same
 -- design as the other addons' mocks. What it models of Blizzard's side:
 --
 --  * widgets: frames, buttons, a scroll frame, an edit box, font strings - only the methods the addon uses;
@@ -14,7 +14,7 @@
 local Mock = {}
 
 local REAL_PRINT = print
-local ADDON = "AKForeverHunterTraining"
+local ADDON = "AKForeverBeastTraining"
 local FILES = { "Core.lua", "Data.lua", "Lookup.lua", "Known.lua", "Window.lua", "Diagnostics.lua" }
 
 Mock.SECRET = setmetatable({}, { __tostring = function() return "<SECRET>" end })
@@ -206,9 +206,9 @@ function Mock.install(options)
     })
 
     if options.db then
-        global("AKForeverHunterTrainingDB", options.db)
+        global("AKForeverBeastTrainingDB", options.db)
     else
-        global("AKForeverHunterTrainingDB", nil)
+        global("AKForeverBeastTrainingDB", nil)
     end
 
     -- the addon's files, in the TOC's order, in a 5.1-shaped environment
@@ -340,7 +340,7 @@ function Mock.target(info)
 end
 
 function Mock.slash(text)
-    SlashCmdList.AKFOREVERHUNTERTRAINING(text)
+    SlashCmdList.AKFOREVERBEASTTRAINING(text)
 end
 
 -- the window's rows as plain text ("left | right"), colours and inline icons stripped

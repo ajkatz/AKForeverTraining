@@ -1,4 +1,4 @@
--- Scenario tests for AKForeverHunterTraining: lua tests/run.lua  (from the addon's folder)
+-- Scenario tests for AKForeverBeastTraining: lua tests/run.lua  (from the addon's folder)
 package.path = "tests/?.lua;" .. package.path
 local Mock = require("wowmock")
 
@@ -66,7 +66,7 @@ local TRAINING = {
 }
 
 ------------------------------------------------------------------------
-Mock.realPrint("AKForeverHunterTraining scenarios")
+Mock.realPrint("AKForeverBeastTraining scenarios")
 
 scenario("the data: thirty abilities, ranks in order, every family named, every teacher of a known family", function()
     local ns = start()
@@ -178,7 +178,7 @@ scenario("Beast Training read: the ranks it lists are what you have learned - ke
     check(has(Mock.rows(), "+ Prowl") and has(Mock.rows(), "not seen yet, 3 ranks"), "a cat's ability, no cat's list seen: " .. table.concat(Mock.rows(), "\n"))
     check(ns.Window.widgets.info:GetText():find("18", 1, true) and ns.Window.widgets.info:GetText():find("Beast Training read", 1, true), ns.Window.widgets.info:GetText())
     -- and the learned ranks are the character's, kept in the saved file
-    local db = AKForeverHunterTrainingDB
+    local db = AKForeverBeastTrainingDB
     equal(db.chars["Purr Gola - ClassicBetaPvE"].learned.Bite[4].cost, 10)
     ns = start({ db = db })
     equal(ns.Known:Learned("Bite", 4), true, "kept"); equal(ns.Known:EverRead(), true); equal(ns.Known:FamilySeen("Lightning Breath"), true, "the families seen are kept too")
@@ -195,7 +195,7 @@ scenario("the pet at your side: its spellbook; a pet first seen well after the a
     local Known = ns.Known
     -- a pet from before the addon: seen at once, it teaches nothing (it may carry what you taught it)
     Mock.pet({ name = "Oldie", level = 30, family = "Raptor", spells = { { name = "Bite", sub = "Rank 4", id = 17256 }, { name = "Growl", sub = "Rank 4", id = 14917 } } })
-    equal(Known.pet.knows.Bite[4], true); equal(AKForeverHunterTrainingDB.beasts.Oldie, nil, "not taken for a beast's own knowledge")
+    equal(Known.pet.knows.Bite[4], true); equal(AKForeverBeastTrainingDB.beasts.Oldie, nil, "not taken for a beast's own knowledge")
     equal(ns.cdb.pets.Oldie.fresh, nil)
     Mock.advance(120)
     Mock.pet({ name = "Ragged Scavenger", level = 3, family = "Wolf", guid = "Pet-0-1-2-3-1509-00AA",
@@ -205,27 +205,27 @@ scenario("the pet at your side: its spellbook; a pet first seen well after the a
     equal(Known:PetHas("Bite", 1), true); equal(Known:Status("Bite", 1), "pet", "your pet has it; you have not learned it (no Beast Training read)")
     equal(Known:Status("Bite", 4), "owned", "Oldie has it"); equal(Known:OwnedBy("Bite", 4), "Oldie")
     equal(ns.cdb.pets["Ragged Scavenger"].knows.Bite[1], true); equal(ns.cdb.pets["Ragged Scavenger"].fresh, true)
-    local taught = AKForeverHunterTrainingDB.beasts["Ragged Scavenger"]
+    local taught = AKForeverBeastTrainingDB.beasts["Ragged Scavenger"]
     check(taught and taught.knows.Bite[1], "the beast table learned from the tame")
     equal(taught.knows.Growl, nil, "the pet trainer's abilities are never a beast's own")
     equal(taught.listed, true, "a beast the data lists"); equal(taught.id, 1509)
     -- a rank whose text the client has not loaded yet: asked for, and read when it comes
     Mock.pet({ name = "Zappy", level = 24, family = "Wind Serpent", guid = "Pet-0-1-2-3-5000-00AC", spells = { { name = "Lightning Breath", sub = "", id = 25010 } } })
     equal(Known.pet.knows["Lightning Breath"], nil, "no rank to go by yet"); equal(Known.pendingSpellText, true); equal(state.requested[1], 25010)
-    equal(AKForeverHunterTrainingDB.beasts.Zappy, nil, "nothing written down while the rank is unknown")
+    equal(AKForeverBeastTrainingDB.beasts.Zappy, nil, "nothing written down while the rank is unknown")
     state.spells[25010] = { name = "Lightning Breath", sub = "Rank 3" }
     Mock.fire("SPELL_TEXT_UPDATE")
     equal(Known.pet.knows["Lightning Breath"][3], true); equal(Known.pendingSpellText, false)
-    check(AKForeverHunterTrainingDB.beasts.Zappy and AKForeverHunterTrainingDB.beasts.Zappy.knows["Lightning Breath"][3], "and then written down")
+    check(AKForeverBeastTrainingDB.beasts.Zappy and AKForeverBeastTrainingDB.beasts.Zappy.knows["Lightning Breath"][3], "and then written down")
     equal(Known:Status("Lightning Breath", 3), "pet")
     -- a beast the data does not know, tamed in Mulgore
     Mock.pet({ name = "Fluffy", level = 12, family = "Spider", guid = "Pet-0-1-2-3-424242-00AB", spells = { { name = "Web", sub = "Rank 1", id = 99001 }, { name = "Bite", sub = "Rank 2", id = 17255 } } })
-    local fluffy = AKForeverHunterTrainingDB.beasts.Fluffy
+    local fluffy = AKForeverBeastTrainingDB.beasts.Fluffy
     check(fluffy and fluffy.knows.Web[1] and fluffy.knows.Bite[2], "written down"); equal(fluffy.zone, "Mulgore"); equal(fluffy.family, "Spider"); equal(fluffy.id, 424242)
     equal(ns.Lookup.LearnedBeasts()[1].name, "Fluffy"); equal(ns.Lookup.LearnedBeasts()[1].learned, true)
     -- taught later: a second sight does not pass for the beast's own knowledge
     Mock.pet({ name = "Fluffy", level = 14, family = "Spider", guid = "Pet-0-1-2-3-424242-00AB", spells = { { name = "Web", sub = "Rank 1", id = 99001 }, { name = "Bite", sub = "Rank 2", id = 17255 }, { name = "Bite", sub = "Rank 3", id = 17256 } } })
-    equal(AKForeverHunterTrainingDB.beasts.Fluffy.knows.Bite[3], nil, "Bite 3 was taught, not the beast's")
+    equal(AKForeverBeastTrainingDB.beasts.Fluffy.knows.Bite[3], nil, "Bite 3 was taught, not the beast's")
     equal(ns.cdb.pets.Fluffy.knows.Bite[3], true, "but the pet has it"); equal(ns.cdb.pets.Fluffy.fresh, true)
     equal(Known:Status("Web", 1), "pet")
     -- no pet at your side: Fluffy still has it
@@ -244,8 +244,8 @@ scenario("the stable: every pet you own, by the spell ids the stable gives", fun
     Mock.stable({ { name = "Growly", level = 20, familyName = "Bear", petAbilities = { 17254, 2649, 6603 } } }, { { name = "Scratchy", level = 8, familyName = "Cat", petAbilities = { 16827 } } })
     equal(ns.cdb.pets.Growly.knows.Bite[2], true); equal(ns.cdb.pets.Growly.knows.Growl[1], true); equal(ns.cdb.pets.Growly.family, "Bear"); equal(ns.cdb.pets.Growly.stabled, true)
     equal(ns.cdb.pets.Scratchy.knows.Claw[1], true)
-    equal(AKForeverHunterTrainingDB.beasts.Growly.knows.Bite[2], true, "first sight: the beast's own")
-    equal(AKForeverHunterTrainingDB.icons.Bite, 136006, "the texture the client showed is the icon from now on")
+    equal(AKForeverBeastTrainingDB.beasts.Growly.knows.Bite[2], true, "first sight: the beast's own")
+    equal(AKForeverBeastTrainingDB.icons.Bite, 136006, "the texture the client showed is the icon from now on")
     equal(ns.Lookup.Icon("Bite"), 136006); check(ns.Lookup.Icon("Claw"):find("Interface\\Icons\\", 1, true), "the data's icon otherwise")
     equal(ns.Known.counts.stableReads, 1)
     equal(ns.Known:Status("Bite", 2), "owned"); equal(ns.Known:OwnedBy("Bite", 2), "Growly")
@@ -363,7 +363,7 @@ scenario("secret values everywhere: nothing is compared, nothing breaks, nothing
     equal(ns.Known.pet, nil, "a pet whose name is secret is not read")
     Mock.pet({ name = "Shadow", level = 10, family = "Cat", familySecret = true, spells = { { secret = true }, { name = "Claw", sub = "Rank 1" } } })
     equal(ns.Known.pet.family, nil); equal(ns.Known.pet.knows.Claw[1], true)
-    equal(AKForeverHunterTrainingDB.beasts.Shadow, nil, "a pet of the first minute teaches nothing")
+    equal(AKForeverBeastTrainingDB.beasts.Shadow, nil, "a pet of the first minute teaches nothing")
     Mock.target({ name = "Thing", level = 5, family = "Cat", familySecret = true, nameSecret = true })
     Mock.slash("target")
     check(printed("no target"), "a target whose name is secret is no target to us - and nothing broke")
@@ -377,9 +377,9 @@ end)
 scenario("Beast Training gets a button that opens the window beside it; '/aht auto on' opens it by itself; the chat's 'learned a new ability' counts", function()
     local ns, state = start()
     Mock.pet({ name = "Raptor", level = 30, family = "Raptor", spells = {} })
-    equal(AKForeverHunterTrainingTrainerButton, nil, "no button before Beast Training")
+    equal(AKForeverBeastTrainingTrainerButton, nil, "no button before Beast Training")
     Mock.trainer(TRAINING, { total = 21, used = 5 })
-    local button = AKForeverHunterTrainingTrainerButton
+    local button = AKForeverBeastTrainingTrainerButton
     check(button and button:IsShown(), "the button is on Beast Training")
     local _, relativeTo = button:GetPoint(1)
     equal(relativeTo, ClassTrainerFrame, "anchored to Blizzard's trainer window")
@@ -421,7 +421,7 @@ scenario("Beast Training gets a button that opens the window beside it; '/aht au
     state.spells[25010] = { name = "Lightning Breath", sub = "Rank 4" }
     Mock.system("You have learned a new ability: |cff71d5ff|Hspell:25010|h[Lightning Breath]|h|r.")
     equal(ns.Known:Learned("Lightning Breath", 4), true, "a link: the spell's own subtext says the rank")
-    equal(AKForeverHunterTrainingDB.spellRanks[25010].rank, 4, "and the id is remembered with its rank")
+    equal(AKForeverBeastTrainingDB.spellRanks[25010].rank, 4, "and the id is remembered with its rank")
     Mock.system("You have learned a new spell: Aspect of the Monkey.")
     equal(ns.cdb.learned["Aspect of the Monkey"], nil, "not a pet ability")
     Mock.system("Your pet has learned a new ability: Bite (Rank 2).")
@@ -459,8 +459,8 @@ scenario("diagnostics and logout run; the report is SavedVariables-safe and hold
     Mock.slash("diag")
     check(printed("report saved"))
     Mock.fire("PLAYER_LOGOUT")
-    local report = AKForeverHunterTrainingDB.diag
-    equal(report.asked, true); check(AKForeverHunterTrainingDB.diagAtLogout, "the logout's report goes beside it")
+    local report = AKForeverBeastTrainingDB.diag
+    equal(report.asked, true); check(AKForeverBeastTrainingDB.diagAtLogout, "the logout's report goes beside it")
     equal(report.addonVersion, "0.1.0-test"); equal(report.build.build, "70205"); equal(report.character, "Purr Gola - ClassicBetaPvE")
     equal(report.client.trainer.petType, 3); equal(report.client.spellBook.petBank, 1); equal(report.client.units.petFamilyNow, "Wolf")
     equal(report.data.abilities, 30); equal(report.known.learned.Bite[3], 3); equal(report.known.pet.name, "Ragged Scavenger")
@@ -476,7 +476,7 @@ scenario("diagnostics and logout run; the report is SavedVariables-safe and hold
             end
         end
     end
-    walk(AKForeverHunterTrainingDB, "AKForeverHunterTrainingDB")
+    walk(AKForeverBeastTrainingDB, "AKForeverBeastTrainingDB")
 end)
 
 scenario("one profile per character; the version: the packager's stamp, a working copy, a release tag", function()

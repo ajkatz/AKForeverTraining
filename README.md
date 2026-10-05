@@ -1,4 +1,4 @@
-# AKForeverHunterTraining
+# AKForeverBeastTraining
 
 For **World of Warcraft: Forever** (1.60.1, Interface 16001). Every ability a hunter's pet can learn,
 rank by rank, with every beast that teaches it - and which ranks you have. Beast Training shows what you
@@ -8,7 +8,7 @@ Status: **v0.1.0 (2026-10-04)** - the table is built from the beta's data; what 
 (Beast Training's service list, the pet's spellbook, the stable's lists) is modelled on the client's own
 UI code and not yet seen in the game. `/aht diag` after the first visit to Beast Training says what came back.
 
-Install: CurseForge, Wago, or the zip from the GitHub release into `Interface\AddOns\AKForeverHunterTraining`.
+Install: CurseForge, Wago, or the zip from the GitHub release into `Interface\AddOns\AKForeverBeastTraining`.
 
 ## What it does
 
@@ -62,7 +62,7 @@ resistances; everything else lives in some beast somewhere. This addon is the "s
 | `/aht auto on\|off` | the window opens beside Beast Training by itself (default off: the button on Beast Training opens it) |
 | `/aht diag` | a report into the settings file, then `/reload`: what the client offers, what was read of Beast Training, the pet and the stable, every error |
 
-`/akforeverhuntertraining` is the long spelling. The window is dragged by its title and keeps its place.
+`/akforeverbeasttraining` is the long spelling. The window is dragged by its title and keeps its place.
 
 ## How it stays out of Blizzard's way
 
