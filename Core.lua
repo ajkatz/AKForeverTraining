@@ -273,6 +273,7 @@ local function initDB()
     end
     db.beasts = db.beasts or {} -- what tamed pets taught about beasts: [creature name] = { family, level, zone, knows = { [ability] = { [rank] = true } }, id }
     db.icons = db.icons or {}   -- [ability name] = the texture the client showed for it (Beast Training, the spellbook)
+    db.spellRanks = db.spellRanks or {} -- [spell id] = { name, rank }: every pet ability spell seen with its rank, so a link in chat names its rank at once
 
     ns.db = db
     ns.cdb = { options = {}, learned = {}, pets = {}, seenFamilies = {} } -- a stand-in until bindProfile, at PLAYER_LOGIN

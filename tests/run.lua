@@ -414,21 +414,40 @@ scenario("Beast Training gets a button that opens the window beside it; '/aht au
     Mock.advance(0)
     equal(button:IsShown(), true, "placed when the frame appeared")
     Mock.leaveTrainer()
-    -- the chat says you learned
+    -- the chat says you learned: for good, whatever pet is out afterwards
     equal(ns.Known:Learned("Lightning Breath", 3), false)
     Mock.system("You have learned a new ability: Lightning Breath (Rank 3).")
     equal(ns.Known:Learned("Lightning Breath", 3), true); equal(ns.cdb.learned["Lightning Breath"][3].source, "chat")
     state.spells[25010] = { name = "Lightning Breath", sub = "Rank 4" }
     Mock.system("You have learned a new ability: |cff71d5ff|Hspell:25010|h[Lightning Breath]|h|r.")
     equal(ns.Known:Learned("Lightning Breath", 4), true, "a link: the spell's own subtext says the rank")
+    equal(AKForeverHunterTrainingDB.spellRanks[25010].rank, 4, "and the id is remembered with its rank")
     Mock.system("You have learned a new spell: Aspect of the Monkey.")
     equal(ns.cdb.learned["Aspect of the Monkey"], nil, "not a pet ability")
     Mock.system("Your pet has learned a new ability: Bite (Rank 2).")
     equal(ns.Known:Learned("Bite", 2), true)
     Mock.system(Mock.SECRET)
     Mock.system("Welcome to Orgrimmar.")
-    equal(ns.Known.counts.chatLearned, 3)
+    equal(ns.Known.counts.chatLearned, 3); equal(ns.Known.counts.heardSecret, 1); equal(ns.Known.counts.heard, 4)
     equal(ns.Known:Status("Lightning Breath", 3), "known", "known, whatever Beast Training has shown")
+    -- the user's case: "You have learned a new spell: [Furious Howl]" with a link, the wolf dismissed right after
+    state.spells[24605] = { name = "Furious Howl", sub = "" } -- the client has not loaded the spell's text yet
+    Mock.pet({ name = "Howler", level = 24, family = "Wolf", spells = { { name = "Furious Howl", sub = "Rank 2", id = 24605 } } })
+    Mock.system("You have learned a new spell: |cff71d5ff|Hspell:24605|h[Furious Howl]|h|r.")
+    equal(ns.Known:Learned("Furious Howl", 2), true, "the pet's spellbook had taught the id its rank already")
+    Mock.pet(nil)
+    equal(ns.Known:Status("Furious Howl", 2), "known", "for good, pet or no pet")
+    -- the same with nothing to go by until the client loads the text: asked for, settled when it comes
+    state.spells[24606] = { name = "Furious Howl", sub = "" }
+    Mock.screen("You have learned a new spell: |cff71d5ff|Hspell:24606|h[Furious Howl]|h|r.")
+    equal(ns.Known:Learned("Furious Howl", 3), false); equal(ns.Known.pendingLearn[24606], "screen"); equal(state.requested[#state.requested], 24606)
+    state.spells[24606].sub = "Rank 3"
+    Mock.spellLoaded(24606)
+    equal(ns.Known:Learned("Furious Howl", 3), true, "settled"); equal(ns.cdb.learned["Furious Howl"][3].source, "screen"); equal(next(ns.Known.pendingLearn), nil)
+    -- a single-rank ability needs no text
+    state.spells[26064] = { name = "Shell Shield", sub = "" }
+    Mock.screen("You have learned a new spell: |cff71d5ff|Hspell:26064|h[Shell Shield]|h|r.")
+    equal(ns.Known:Learned("Shell Shield", 1), true)
 end)
 
 scenario("diagnostics and logout run; the report is SavedVariables-safe and holds no frame", function()

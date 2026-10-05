@@ -292,6 +292,16 @@ function Mock.system(text)
     Mock.fire("CHAT_MSG_SYSTEM", text)
 end
 
+-- the same words across the middle of the screen (UI_INFO_MESSAGE: a message type, then the text)
+function Mock.screen(text)
+    Mock.fire("UI_INFO_MESSAGE", 42, text)
+end
+
+-- the client has loaded a spell's text
+function Mock.spellLoaded(id)
+    Mock.fire("SPELL_DATA_LOAD_RESULT", id, true)
+end
+
 function Mock.leaveTrainer()
     Mock.state.trainerType = nil
     Mock.state.services = {}

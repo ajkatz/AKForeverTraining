@@ -23,10 +23,11 @@ local Lookup = ns.Lookup
 
 local FRESH_AFTER = 60 -- seconds after the character's first login before a new pet counts as freshly tamed
 
-Known.counts = { trainerReads = 0, emptyTrainerReads = 0, petReads = 0, stableReads = 0, chatLearned = 0 }
+Known.counts = { trainerReads = 0, emptyTrainerReads = 0, petReads = 0, stableReads = 0, chatLearned = 0, heard = 0, heardSecret = 0 }
 Known.lastTrainer = nil -- the last Beast Training read, for the report: { at, family, services = { {name, rank, type, cost, level} } }
 Known.pet = nil         -- the pet at your side: { name, family, level, id, knows = { [ability] = { [rank] = true } } }
 Known.pendingSpellText = false
+Known.pendingLearn = {} -- [spell id] = true: "you have learned" said a spell whose rank text the client had not loaded yet
 
 local function now()
     return type(time) == "function" and time() or 0
@@ -155,21 +156,43 @@ end
 ------------------------------------------------------------------------
 -- The pet at your side, and the pets in the stable
 ------------------------------------------------------------------------
+-- every pet ability spell seen with its rank is remembered by its id: a link in chat then names its rank at once
+local function rememberSpellRank(spellID, name, rank)
+    if type(spellID) == "number" and not ns.IsSecret(spellID) and name and rank and ns.db and ns.db.spellRanks then
+        local known = ns.db.spellRanks[spellID]
+        if not known or known.rank ~= rank then
+            ns.db.spellRanks[spellID] = { name = name, rank = rank }
+        end
+    end
+end
+
+local function askForSpellText(spellID)
+    if C_Spell and type(C_Spell.RequestLoadSpellData) == "function" then
+        pcall(C_Spell.RequestLoadSpellData, spellID)
+    end
+end
+
 -- the rank of a spellbook item: its rank text, or the spell's subtext; nothing when the client has not
 -- loaded the spell's text yet (then the data is asked for, and the pet read again when it arrives)
 local function rankOfSpell(subName, spellID, ability)
     local rank = rankIn(subName)
     if rank then
+        rememberSpellRank(spellID, ability and ability.name, rank)
         return rank
     end
     if type(spellID) == "number" and not ns.IsSecret(spellID) then
+        local known = ns.db and ns.db.spellRanks and ns.db.spellRanks[spellID]
+        if known and known.rank then
+            return known.rank
+        end
         local sub = ns.Readable(C_Spell and C_Spell.GetSpellSubtext, spellID)
         rank = rankIn(sub and sub[1])
         if rank then
+            rememberSpellRank(spellID, ability and ability.name, rank)
             return rank
         end
-        if ability and #ability.ranks > 1 and C_Spell and type(C_Spell.RequestLoadSpellData) == "function" then
-            pcall(C_Spell.RequestLoadSpellData, spellID)
+        if ability and #ability.ranks > 1 then
+            askForSpellText(spellID)
             Known.pendingSpellText = true
             return nil
         end
@@ -350,12 +373,29 @@ function Known:ReadStable()
     return read
 end
 
--- "You have learned a new ability: Lightning Breath (Rank 3)." - with a link or in words
-local function onSystemMessage(text)
+-- "You have learned a new spell: [Furious Howl]." - the line that means you have it for good, with a
+-- link or in words, from the system chat or the on-screen text. With a link, the spell's own rank text
+-- names the rank; until the client has loaded it, the spell is asked for and settled when it arrives.
+local function learnedWas(ability, rank, source, spellID)
+    markLearned(ability.name, rank, { status = "learned", source = source })
+    rememberSpellRank(spellID, ability.name, rank)
+    Known.counts.chatLearned = Known.counts.chatLearned + 1
+    ns:Log("learned", { ability = ability.name, rank = rank, source = source })
+    ns:Fire("KNOWN_CHANGED")
+end
+
+local function onLearnedMessage(text, source)
+    if ns.IsSecret(text) then
+        Known.counts.heardSecret = Known.counts.heardSecret + 1
+        ns:Log("heard", { source = source, secret = true })
+        return
+    end
     text = ns.ReadableString(text)
     if not text or not string.find(text, "learned a new", 1, true) then
         return
     end
+    Known.counts.heard = Known.counts.heard + 1
+    ns:Log("heard", { source = source, text = text })
     local what = string.match(text, "learned a new %a+: (.-)%.?$")
     if not what then
         return
@@ -365,8 +405,13 @@ local function onSystemMessage(text)
     if spellID then
         local got = ns.Readable(C_Spell and C_Spell.GetSpellName, spellID)
         name = got and ns.ReadableString(got[1])
-        local sub = ns.Readable(C_Spell and C_Spell.GetSpellSubtext, spellID)
-        rank = rankIn(sub and sub[1])
+        local known = ns.db and ns.db.spellRanks and ns.db.spellRanks[spellID]
+        if known and known.rank then
+            name, rank = known.name or name, known.rank
+        else
+            local sub = ns.Readable(C_Spell and C_Spell.GetSpellSubtext, spellID)
+            rank = rankIn(sub and sub[1])
+        end
     end
     if not name then
         local plain = string.gsub(what, "|c%x%x%x%x%x%x%x%x", "")
@@ -381,10 +426,31 @@ local function onSystemMessage(text)
     if not ability then
         return
     end
-    markLearned(ability.name, rank or 1, { status = "learned", source = "chat" })
-    Known.counts.chatLearned = Known.counts.chatLearned + 1
-    ns:Log("learned", { ability = ability.name, rank = rank or 1 })
-    ns:Fire("KNOWN_CHANGED")
+    if not rank then
+        if spellID and #ability.ranks > 1 then
+            -- the rank is in the spell's text, not loaded yet: asked for, settled when it comes
+            Known.pendingLearn[spellID] = source
+            askForSpellText(spellID)
+            ns:Log("learned-pending", { ability = ability.name, spell = spellID })
+            return
+        end
+        rank = 1
+    end
+    learnedWas(ability, rank, source, spellID)
+end
+
+local function settlePendingLearn()
+    for spellID, source in pairs(Known.pendingLearn) do
+        local got = ns.Readable(C_Spell and C_Spell.GetSpellName, spellID)
+        local name = got and ns.ReadableString(got[1])
+        local sub = ns.Readable(C_Spell and C_Spell.GetSpellSubtext, spellID)
+        local rank = rankIn(sub and sub[1])
+        local ability = name and Lookup.Ability(name)
+        if ability and rank then
+            Known.pendingLearn[spellID] = nil
+            learnedWas(ability, rank, source, spellID)
+        end
+    end
 end
 
 ------------------------------------------------------------------------
@@ -516,7 +582,7 @@ function Known:Describe()
         counts = Known.counts, learned = learned, trainerAt = ns.cdb and ns.cdb.trainerAt, points = ns.cdb and ns.cdb.points,
         seenFamilies = ns.cdb and ns.cdb.seenFamilies, firstLogin = ns.cdb and ns.cdb.firstLogin,
         pet = Known.pet, pets = ns.cdb and ns.cdb.pets, beastsLearned = beastsLearned, lastTrainer = Known.lastTrainer,
-        pendingSpellText = Known.pendingSpellText, icons = ns.db and ns.db.icons,
+        pendingSpellText = Known.pendingSpellText, pendingLearn = Known.pendingLearn, icons = ns.db and ns.db.icons, spellRanks = ns.db and ns.db.spellRanks,
     }
 end
 
@@ -543,6 +609,9 @@ for _, event in ipairs({ "SPELLS_CHANGED", "PET_UI_UPDATE", "PLAYER_ENTERING_WOR
 end
 for _, event in ipairs({ "SPELL_TEXT_UPDATE", "SPELL_DATA_LOAD_RESULT" }) do
     ns:On(event, function()
+        if next(Known.pendingLearn) then
+            settlePendingLearn()
+        end
         if Known.pendingSpellText then
             Known:ReadPet()
         end
@@ -554,7 +623,10 @@ for _, event in ipairs({ "PET_STABLE_SHOW", "PET_STABLE_UPDATE" }) do
     end)
 end
 ns:On("CHAT_MSG_SYSTEM", function(_, text)
-    onSystemMessage(text)
+    onLearnedMessage(text, "chat")
+end)
+ns:On("UI_INFO_MESSAGE", function(_, _, text)
+    onLearnedMessage(text, "screen")
 end)
 ns:On("PLAYER_TARGET_CHANGED", function()
     ns:Fire("TARGET_CHANGED")
