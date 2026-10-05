@@ -292,10 +292,21 @@ function Lookup.Grimoire(itemName, itemID)
         name = string.match(itemName, "^Grimoire of (.-)%s*$")
     end
     local ability = name and Lookup.byName[name]
-    if not ability or ability.class ~= "WARLOCK" then
-        return nil
+    if ability and ability.class == "WARLOCK" then
+        return ability, tonumber(rank) or 1
     end
-    return ability, tonumber(rank) or 1
+    -- spelled some other way ("Firebolt (Rank 2) Grimoire", a colour code around it): a demon ability's
+    -- name inside the text, with a rank in brackets if there is one
+    local lower = string.lower(itemName)
+    for _, demonAbility in ipairs(Data.demons or {}) do
+        local at = string.find(lower, string.lower(demonAbility.name), 1, true)
+        if at then
+            local after = string.sub(itemName, at + #demonAbility.name)
+            local r = string.match(after, "^%s*%(Rank (%d+)%)") or string.match(after, "^%s*(%d+)")
+            return demonAbility, tonumber(r) or 1
+        end
+    end
+    return nil
 end
 
 function Lookup.IconText(icon, size)

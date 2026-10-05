@@ -466,6 +466,14 @@ scenario("a warlock: the demons' abilities by rank, what the demon knows, the De
     -- nothing summoned yet: the ranks every demon is born with, and the rest by level (you are 30)
     equal(Known:Status("Firebolt", 1), "innate"); equal(Known:Status("Torment", 1), "innate")
     equal(Known:Status("Firebolt", 4), "buy", "level 28: the Demon Trainer sells it"); equal(Known:Status("Firebolt", 5), "later", "level 38")
+    -- grimoire names spelled some other way still resolve
+    local spelled, spelledRank = Lookup.Grimoire("Firebolt (Rank 3) Grimoire")
+    equal(spelled.name, "Firebolt"); equal(spelledRank, 3)
+    spelled, spelledRank = Lookup.Grimoire("|cff1eff00Grimoire of Torment (Rank 2)|r")
+    equal(spelled.name, "Torment"); equal(spelledRank, 2)
+    -- a demon just summoned is "Unknown" until the client fetches its name: live, but not written down as that
+    Mock.pet({ name = "Unknown", level = 30, family = "Imp", spells = { { name = "Firebolt", sub = "Rank 1", id = 3110 } } })
+    equal(Known.pet and Known.pet.name, "Unknown"); equal(ns.cdb.pets["Unknown"], nil, "no pet called Unknown is kept")
     -- the imp at your side: its spellbook shows the highest rank of each, and that is known - the lower ones with it
     Mock.pet({ name = "Pipquiz", level = 30, family = "Imp", spells = { { name = "Firebolt", sub = "Rank 4", id = 11762 }, { name = "Blood Pact", sub = "Rank 3", id = 11767 }, { name = "Fire Shield", sub = "Rank 1", id = 2947 } } })
     equal(Known:Status("Firebolt", 4), "known"); equal(Known:Status("Firebolt", 2), "known", "rank 4 on the imp: 2 was bought on the way"); equal(Known:Status("Firebolt", 1), "known")

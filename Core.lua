@@ -250,6 +250,7 @@ local function bindProfile()
     cdb.options = cdb.options or {}
     cdb.learned = cdb.learned or {}             -- [ability name] = { [rank] = { at, cost, level, status } } - what Beast Training listed, or chat said
     cdb.pets = cdb.pets or {}                   -- [pet name] = { family, level, knows = { [ability] = { [rank] = true } }, seen }
+    cdb.pets[UNKNOWNOBJECT or "Unknown"] = nil  -- a pet seen before the client knew its name (an early build kept it)
     cdb.seenFamilies = cdb.seenFamilies or {}   -- [family] = when Beast Training was read with a pet of that family out
     cdb.firstLogin = cdb.firstLogin or (type(time) == "function" and time() or 0) -- pets from before the addon do not teach the beast table
     ns.characterKey, ns.cdb = key, cdb

@@ -322,6 +322,12 @@ function Known:ReadPet()
     pet.knows = readPetSpellbook() or {}
     Known.pet = pet
     Known.counts.petReads = Known.counts.petReads + 1
+    if pet.name == (UNKNOWNOBJECT or "Unknown") then
+        -- the client has not fetched the name yet (a demon just summoned): the pet is live, but it is not
+        -- written down under that name - UNIT_PET comes again with the real one
+        ns:Fire("KNOWN_CHANGED")
+        return pet
+    end
     local pets = ns.cdb.pets
     local record = pets[pet.name]
     local first = record == nil
