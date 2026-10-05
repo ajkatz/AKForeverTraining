@@ -19,8 +19,8 @@ this shows where the rest is.
   with the level each grimoire needs; rank 1 of Firebolt, Torment, Lash of Pain and Devour Magic comes with
   the demon. A rank is known when a demon of yours carries it (a demon keeps what it learned; its spellbook
   holds only the highest rank, so the ranks below count), comes with the demon, is sold by the Demon Trainer
-  (with the price once a Demon Trainer's window has shown it - the beta's prices are not published) or is
-  above your level. The Demons view lists the four and what each can learn with the highest rank you have.
+  (with its listed price from Forever's item database, exact once a Demon Trainer's window has shown it) or
+  is above your level. The Demons view lists the four and what each can learn with the highest rank you have.
 - **A button on Beast Training** - and on the Demon Trainer's window for a warlock - opens the window
   beside it; `/abt auto on` opens it by itself.
 - **What you have learned** is read from Beast Training each time it is open (the client keeps no list an

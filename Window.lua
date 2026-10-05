@@ -388,7 +388,9 @@ function Window:AbilityLines()
                 local cost, levelWord
                 if isDemon then
                     levelWord = "level"
-                    cost = r.innate and "with the demon" or (money(Known:Price(ability, r.rank)) or "Demon Trainer")
+                    -- the price a Demon Trainer's window showed, else the listed one with a ~
+                    local live, listed = Known:Price(ability, r.rank), r.price
+                    cost = r.innate and "with the demon" or (live and money(live)) or (listed and ("~" .. money(listed))) or "Demon Trainer"
                 else
                     levelWord = "pet level"
                     cost = r.cost > 0 and (r.cost .. " TP") or "free"
@@ -421,9 +423,12 @@ function Window:AbilityLines()
                             for _, t in ipairs(Known:DemonTrainers()) do
                                 trainers[#trainers + 1] = t.name .. (t.zone and (" (" .. t.zone .. ")") or "")
                             end
-                            local price = money(Known:Price(ability, rank))
+                            local live, listed = money(Known:Price(ability, rank)), money(r.price)
+                            local priceWords = live and (" for " .. live)
+                                or (listed and (" for about " .. listed .. " (Forever's database lists it; a Demon Trainer's window tells it exactly)"))
+                                or " - a Demon Trainer's window tells the price"
                             line(lines, icon(Lookup.Icon(ability), 14) .. COLOUR.buy .. (r.grimoire or ("Grimoire of " .. ability.name)) .. "|r" .. COLOUR.dim .. " - sold by the Demon Trainer"
-                                .. (#trainers > 0 and (": " .. table.concat(trainers, ", ")) or "") .. (price and (" for " .. price) or " - a Demon Trainer's window tells the price") .. "|r", 2)
+                                .. (#trainers > 0 and (": " .. table.concat(trainers, ", ")) or "") .. priceWords .. "|r", 2)
                             if status == "later" then
                                 local level = Known:PlayerLevel()
                                 line(lines, COLOUR.later .. "It needs level " .. r.level .. (level and ("; you are " .. level) or "") .. ".|r", 2)
@@ -599,7 +604,7 @@ local function infoText()
         if ns.cdb and ns.cdb.merchantAt then
             parts[#parts + 1] = "Demon Trainer read " .. when(ns.cdb.merchantAt)
         else
-            parts[#parts + 1] = COLOUR.dim .. "Open a Demon Trainer's window once: the prices come from there|r"
+            parts[#parts + 1] = COLOUR.dim .. "Open a Demon Trainer's window once: it confirms the listed prices|r"
         end
         return table.concat(parts, COLOUR.dim .. "  |  |r")
     end

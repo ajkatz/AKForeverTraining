@@ -64,9 +64,10 @@ the Demon Trainer's window for a warlock (`/abt auto on` opens the window beside
   from Petopia Forever and ForeverChanges (beta data of October 2026). The new Forever abilities - Web,
   Swipe, Pinch, Savage Rend, Dust Cloud, Tendon Rip, Dismember, Lava Breath, Trickster's Dance - have no
   known teacher yet and cost no points; the first tamed pet that carries one will say how they come.
-- **The demons**: 16 abilities in 61 ranks with the level each grimoire needs, from the Classic grimoire
-  lists (Forever's beta has not changed them so far). The beta's prices are not published: they are read
-  from the Demon Trainer's window when you open it, with the trainer's name and zone, and kept account-wide.
+- **The demons**: 16 abilities in 61 ranks with the level each grimoire needs and its listed price, from
+  Forever's item database (wowhead's Forever data, October 2026: every grimoire "Unchanged" from Classic,
+  sold by the 14 Demon Trainers). A Demon Trainer's window, when you open it, gives the exact price -
+  reputation and all - with the trainer's name and zone, kept account-wide; until then a price wears a ~.
   What a demon knows comes from its spellbook, read at login and whenever it changes, and from the
   "learned a new spell" lines.
 
