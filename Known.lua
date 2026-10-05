@@ -382,11 +382,14 @@ end
 function Known:ReadMerchant()
     local count = ns.Readable(GetMerchantNumItems)
     count = count and readableNumber(count[1]) or 0
-    local seen, vendor = 0, nil
+    local seen, firstWares = 0, {}
     for index = 1, count do
         local info = ns.Readable(GetMerchantItemInfo, index)
         local name = info and ns.ReadableString(info[1])
-        local ability, rank = Lookup.Grimoire(name)
+        -- the item id first (the names could be secret, or not English); the name when there is none
+        local idInfo = type(GetMerchantItemID) == "function" and ns.Readable(GetMerchantItemID, index) or nil
+        local id = idInfo and readableNumber(idInfo[1]) or nil
+        local ability, rank = Lookup.Grimoire(name, id)
         if ability then
             local price = readableNumber(info[3])
             ns.db.grimoires[ability.name] = ns.db.grimoires[ability.name] or {}
@@ -394,20 +397,26 @@ function Known:ReadMerchant()
             recordIcon(ability.name, info[2])
             seen = seen + 1
         end
+        if index <= 3 then
+            firstWares[index] = (name or (info and "<secret name>" or "<unreadable>")) .. " #" .. tostring(id)
+        end
     end
+    local npc = ns.Readable(UnitName, "npc")
+    local vendor = npc and ns.ReadableString(npc[1])
     if seen > 0 then
-        local npc = ns.Readable(UnitName, "npc")
-        vendor = npc and ns.ReadableString(npc[1])
         if vendor then
             local zone = ns.Readable(GetZoneText)
             ns.db.demonTrainers[vendor] = (zone and ns.ReadableString(zone[1])) or ns.db.demonTrainers[vendor] or true
         end
         ns.cdb.merchantAt = now()
         Known.counts.merchantReads = Known.counts.merchantReads + 1
-        ns:Log("merchant", { vendor = vendor, grimoires = seen })
+    end
+    if count > 0 then
+        -- every stocked window once, for the report: a Demon Trainer whose wares we did not know would show here
+        ns:Log("merchant", { vendor = vendor, grimoires = seen, items = count, first = firstWares })
     end
     Known.atDemonTrainer = seen > 0
-    Known.lastMerchant = { vendor = vendor, grimoires = seen, items = count }
+    Known.lastMerchant = { vendor = vendor, grimoires = seen, items = count, first = firstWares }
     ns:Fire("KNOWN_CHANGED")
     return seen
 end

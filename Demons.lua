@@ -17,18 +17,19 @@ Data.demonIcons = {
     ["Felhunter"] = "Spell_Shadow_SummonFelHunter",
 }
 
--- { name, text, icon, families = { demon }, class = "WARLOCK", ranks = { { rank, level, innate = true | grimoire = "...", price = copper } } }
--- each rank given as { rank, level, INNATE } or { rank, level, listed price in copper }
+-- { name, text, icon, families = { demon }, class = "WARLOCK", ranks = { { rank, level, innate = true | grimoire = "...", price = copper, item = item id } } }
+-- each rank given as { rank, level, INNATE } or { rank, level, listed price in copper, the grimoire's item id }
 local function demon(name, family, text, icon, ranks)
     local ability = { key = string.lower((string.gsub(name, "[^%a]", ""))), name = name, text = text, icon = icon, all = false, families = { family }, class = "WARLOCK", ranks = {} }
     for _, r in ipairs(ranks) do
-        local rank, level, third = r[1], r[2], r[3]
+        local rank, level, third, item = r[1], r[2], r[3], r[4]
         local entry = { rank = rank, level = level, cost = 0, text = "" }
         if third == true then
             entry.innate = true
         else
             entry.grimoire = "Grimoire of " .. name .. (#ranks > 1 and (" (Rank " .. rank .. ")") or "")
             entry.price = type(third) == "number" and third or nil
+            entry.item = item
         end
         ability.ranks[#ability.ranks + 1] = entry
     end
@@ -40,40 +41,40 @@ local INNATE = true
 Data.demons = {
     -- Imp
     demon("Firebolt", "Imp", "Deals Fire damage to a target.", "Spell_Fire_FireBolt",
-        { { 1, 1, INNATE }, { 2, 8, 100 }, { 3, 18, 1500 }, { 4, 28, 5263 }, { 5, 38, 10526 }, { 6, 48, 14736 }, { 7, 58, 25263 } }),
+        { { 1, 1, INNATE }, { 2, 8, 100, 16302 }, { 3, 18, 1500, 16316 }, { 4, 28, 5263, 16317 }, { 5, 38, 10526, 16318 }, { 6, 48, 14736, 16319 }, { 7, 58, 25263, 16320 } }),
     demon("Blood Pact", "Imp", "Increases party members' Stamina while the imp is nearby.", "Spell_Shadow_BloodBoil",
-        { { 1, 4, 100 }, { 2, 14, 900 }, { 3, 26, 4000 }, { 4, 38, 10526 }, { 5, 50, 15789 } }),
+        { { 1, 4, 100, 16321 }, { 2, 14, 900, 16322 }, { 3, 26, 4000, 16323 }, { 4, 38, 10526, 16324 }, { 5, 50, 15789, 16325 } }),
     demon("Fire Shield", "Imp", "Surrounds a friendly target with flames that deal Fire damage to attackers.", "Spell_Fire_Immolation",
-        { { 1, 14, 900 }, { 2, 24, 3000 }, { 3, 34, 8421 }, { 4, 44, 12631 }, { 5, 54, 21052 } }),
+        { { 1, 14, 900, 16326 }, { 2, 24, 3000, 16327 }, { 3, 34, 8421, 16328 }, { 4, 44, 12631, 16329 }, { 5, 54, 21052, 16330 } }),
     demon("Phase Shift", "Imp", "The imp shifts out of phase, unable to attack or be attacked.", "Spell_Shadow_ImpPhaseShift",
-        { { 1, 12, 600 } }),
+        { { 1, 12, 600, 16331 } }),
     -- Voidwalker
     demon("Torment", "Voidwalker", "Taunts the target, increasing threat.", "Spell_Shadow_GatherShadows",
-        { { 1, 1, INNATE }, { 2, 20, 2000 }, { 3, 30, 6000 }, { 4, 40, 11578 }, { 5, 50, 15789 }, { 6, 60, 27368 } }),
+        { { 1, 1, INNATE }, { 2, 20, 2000, 16346 }, { 3, 30, 6000, 16347 }, { 4, 40, 11578, 16348 }, { 5, 50, 15789, 16349 }, { 6, 60, 27368, 16350 } }),
     demon("Sacrifice", "Voidwalker", "The voidwalker sacrifices itself to shield the warlock from damage.", "Spell_Shadow_SacrificialShield",
-        { { 1, 16, 1200 }, { 2, 24, 3000 }, { 3, 32, 7368 }, { 4, 40, 11578 }, { 5, 48, 14736 }, { 6, 56, 23157 } }),
+        { { 1, 16, 1200, 16351 }, { 2, 24, 3000, 16352 }, { 3, 32, 7368, 16353 }, { 4, 40, 11578, 16354 }, { 5, 48, 14736, 16355 }, { 6, 56, 23157, 16356 } }),
     demon("Consume Shadows", "Voidwalker", "The voidwalker channels to heal itself over time.", "Spell_Shadow_AntiShadow",
-        { { 1, 18, 1500 }, { 2, 26, 4000 }, { 3, 34, 8421 }, { 4, 42, 11578 }, { 5, 50, 15789 }, { 6, 58, 25263 } }),
+        { { 1, 18, 1500, 16357 }, { 2, 26, 4000, 16358 }, { 3, 34, 8421, 16359 }, { 4, 42, 11578, 16360 }, { 5, 50, 15789, 16361 }, { 6, 58, 25263, 16362 } }),
     demon("Suffering", "Voidwalker", "Taunts all enemies nearby for a short time.", "Spell_Shadow_BlackPlague",
-        { { 1, 24, 3000 }, { 2, 36, 9473 }, { 3, 48, 14736 }, { 4, 60, 27368 } }),
+        { { 1, 24, 3000, 16363 }, { 2, 36, 9473, 16364 }, { 3, 48, 14736, 16365 }, { 4, 60, 27368, 16366 } }),
     -- Succubus
     demon("Lash of Pain", "Succubus", "Deals Shadow damage to a target.", "Spell_Shadow_Curse",
-        { { 1, 1, INNATE }, { 2, 28, 5000 }, { 3, 36, 9473 }, { 4, 44, 12631 }, { 5, 52, 18947 }, { 6, 60, 27368 } }),
+        { { 1, 1, INNATE }, { 2, 28, 5000, 16368 }, { 3, 36, 9473, 16371 }, { 4, 44, 12631, 16372 }, { 5, 52, 18947, 16373 }, { 6, 60, 27368, 16374 } }),
     demon("Soothing Kiss", "Succubus", "Lowers the threat the succubus has on a target.", "Spell_Shadow_SoothingKiss",
-        { { 1, 22, 2500 }, { 2, 34, 8421 }, { 3, 46, 13684 }, { 4, 58, 25263 } }),
+        { { 1, 22, 2500, 16375 }, { 2, 34, 8421, 16376 }, { 3, 46, 13684, 16377 }, { 4, 58, 25263, 16378 } }),
     demon("Seduction", "Succubus", "Seduces a humanoid, preventing all action for a while.", "Spell_Shadow_MindSteal",
-        { { 1, 26, 4000 } }),
+        { { 1, 26, 4000, 16379 } }),
     demon("Lesser Invisibility", "Succubus", "The succubus turns invisible.", "Spell_Magic_LesserInvisibilty",
-        { { 1, 32, 7368 } }),
+        { { 1, 32, 7368, 16380 } }),
     -- Felhunter
     demon("Devour Magic", "Felhunter", "Purges a magic effect from a target; heals the felhunter when it was a harmful one.", "Spell_Nature_Purge",
-        { { 1, 1, INNATE }, { 2, 38, 10526 }, { 3, 46, 13684 }, { 4, 54, 21052 } }),
+        { { 1, 1, INNATE }, { 2, 38, 10526, 16381 }, { 3, 46, 13684, 16382 }, { 4, 54, 21052, 16383 } }),
     demon("Tainted Blood", "Felhunter", "Melee attackers of the felhunter have their attack power reduced.", "Spell_Shadow_LifeDrain",
-        { { 1, 32, 7368 }, { 2, 40, 11578 }, { 3, 48, 14736 }, { 4, 56, 23157 } }),
+        { { 1, 32, 7368, 16384 }, { 2, 40, 11578, 16385 }, { 3, 48, 14736, 16386 }, { 4, 56, 23157, 16387 } }),
     demon("Spell Lock", "Felhunter", "Silences a target and locks the school of the spell it was casting.", "Spell_Shadow_MindRot",
-        { { 1, 36, 9473 }, { 2, 52, 18947 } }),
+        { { 1, 36, 9473, 16388 }, { 2, 52, 18947, 16389 } }),
     demon("Paranoia", "Felhunter", "Increases the stealth detection of the felhunter and its master.", "Spell_Shadow_AuraOfDarkness",
-        { { 1, 42, 11578 } }),
+        { { 1, 42, 11578, 16390 } }),
 }
 
 Data.demonFamilies = { "Imp", "Voidwalker", "Succubus", "Felhunter" }

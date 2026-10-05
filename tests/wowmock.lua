@@ -170,6 +170,10 @@ function Mock.install(options)
         if not item then return nil end
         return item.name, item.texture, item.price or 0, 1, -1, true, true, nil
     end)
+    global("GetMerchantItemID", function(index)
+        local item = state.merchant[index]
+        return item and item.id or nil
+    end)
 
     global("Enum", {
         TrainerType = { General = 0, TalentsObsolete = 1, Tradeskills = 2, Pet = 3 },

@@ -471,8 +471,12 @@ scenario("a warlock: the demons' abilities by rank, what the demon knows, the De
     equal(Known:Status("Firebolt", 4), "known"); equal(Known:Status("Firebolt", 2), "known", "rank 4 on the imp: 2 was bought on the way"); equal(Known:Status("Firebolt", 1), "known")
     equal(Known:Status("Fire Shield", 2), "buy"); equal(Known:Status("Phase Shift", 1), "buy"); equal(Known:Status("Torment", 2), "buy"); equal(Known:Status("Devour Magic", 4), "later")
     -- the Demon Trainer's window: prices, the trainer, the button
-    Mock.merchant({ { name = "Grimoire of Fire Shield (Rank 2)", price = 2500, texture = 136100 }, { name = "Grimoire of Phase Shift", price = 600 }, { name = "Grimoire of Torment (Rank 2)", price = 1200 }, { name = "Soul Shard", price = 0 } }, "Kurgul")
-    equal(Known.atDemonTrainer, true); equal(Known:Price("Fire Shield", 2), 2500); equal(Known:Price("Phase Shift", 1), 600); equal(Known:Price("Firebolt", 5), nil)
+    Mock.merchant({ { name = "Grimoire of Fire Shield (Rank 2)", price = 2500, texture = 136100 }, { name = "Grimoire of Phase Shift", price = 600 }, { name = "Grimoire of Torment (Rank 2)", price = 1200 }, { name = "Soul Shard", price = 0 },
+        { name = "Grimorio de Firebolt (Rango 5)", price = 10526, id = 16318 } }, "Kurgul")
+    equal(Known.atDemonTrainer, true); equal(Known:Price("Fire Shield", 2), 2500); equal(Known:Price("Phase Shift", 1), 600)
+    equal(Known:Price("Firebolt", 5), 10526, "a grimoire known by Forever's item id when its name is not ours"); equal(Known:Price("Firebolt", 6), nil)
+    local a, r = Lookup.Grimoire(nil, 16390)
+    equal(a.name, "Paranoia"); equal(r, 1); equal(Lookup.Grimoire(nil, 4213), nil, "Grimoire of Doom is the warlock's own")
     equal(AKForeverBeastTrainingDB.demonTrainers.Kurgul, "Mulgore"); equal(AKForeverBeastTrainingDB.icons["Fire Shield"], 136100); equal(Known.counts.merchantReads, 1)
     local button = AKForeverBeastTrainingTrainerButton
     check(button and button:IsShown(), "the button is on the Demon Trainer's window")

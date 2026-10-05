@@ -17,6 +17,7 @@ Lookup.beastsLower = {} -- [lower-cased beast name] = beast
 Lookup.beastsById = {}  -- [creature id] = beast
 Lookup.everyFamily = {} -- the abilities every beast family learns (Growl, Cower, Great Stamina, Natural Armor, the resistances)
 Lookup.demonFamilies = {} -- [demon] = { ability names }
+Lookup.grimoireItems = {} -- [grimoire item id] = { ability, rank }
 
 ------------------------------------------------------------------------
 -- Build the indexes once
@@ -42,6 +43,11 @@ local function build()
         for _, family in ipairs(ability.families) do
             Lookup.demonFamilies[family] = Lookup.demonFamilies[family] or {}
             table.insert(Lookup.demonFamilies[family], ability.name)
+        end
+        for _, r in ipairs(ability.ranks) do
+            if r.item then
+                Lookup.grimoireItems[r.item] = { ability = ability, rank = r.rank }
+            end
         end
     end
     for _, list in pairs(Lookup.demonFamilies) do
@@ -271,8 +277,13 @@ function Lookup.IsDemon(family)
     return Lookup.demonFamilies[family] ~= nil
 end
 
--- "Grimoire of Firebolt (Rank 3)" -> the ability and the rank; nil for anything else
-function Lookup.Grimoire(itemName)
+-- a grimoire by its item id (Forever's, from the item database) or its name "Grimoire of Firebolt (Rank 3)"
+-- -> the ability and the rank; nil for anything else
+function Lookup.Grimoire(itemName, itemID)
+    local known = type(itemID) == "number" and Lookup.grimoireItems[itemID]
+    if known then
+        return known.ability, known.rank
+    end
     if type(itemName) ~= "string" then
         return nil
     end
