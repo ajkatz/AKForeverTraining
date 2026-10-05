@@ -61,6 +61,10 @@ function methods.ClearFocus(self) end
 function methods.SetJustifyH(self) end
 function methods.SetTextColor(self) end
 function methods.SetFontObject(self) end
+function methods.SetWordWrap(self) end
+function methods.SetNonSpaceWrap(self) end
+function methods.SetParent(self, parent) self.__parent = parent end
+function methods.GetParent(self) return self.__parent end
 function methods.SetScrollChild(self, child) self.__child = child end
 function methods.SetScript(self, name, fn) self.__scripts[name] = fn end
 function methods.GetScript(self, name) return self.__scripts[name] end
@@ -104,12 +108,12 @@ function Mock.install(options)
         _G[name] = nil
     end
     Mock.named = {}
-    Mock.frames, Mock.printed, Mock.errors = {}, {}, {}
+    Mock.frames, Mock.printed, Mock.errors, Mock.timers = {}, {}, {}, {}
     Mock.state = {
         now = 1000, clock = 1700000000,
         trainerType = nil, services = {}, points = { total = 0, used = 0 },
         units = { player = { name = "Purr Gola", first = "Purr", last = "Gola", level = options.level or 30, guid = "Player-1-000000A1" } },
-        petSpells = {}, stable = { active = {}, stabled = {} }, spells = {}, zone = "Mulgore", realm = "ClassicBetaPvE",
+        petSpells = {}, stable = { active = {}, stabled = {} }, spells = {}, zone = "Mulgore", realm = "ClassicBetaPvE", requested = {},
     }
     local state = Mock.state
 
@@ -168,7 +172,7 @@ function Mock.install(options)
     global("GetTrainerServiceInfo", function(index)
         local s = state.services[index]
         if not s then return nil end
-        return s.name, s.type or "available", "Interface\\Icons\\Ability_Hunter_Pet_Bear", s.level or 1, s.sub or "", s.category or ""
+        return s.name, s.type or "available", s.icon, s.level or 1, s.sub or "", s.category or ""
     end)
     global("GetTrainerServiceCost", function(index)
         local s = state.services[index]
@@ -192,7 +196,10 @@ function Mock.install(options)
     global("C_Spell", {
         GetSpellName = function(id) local s = state.spells[id]; return s and s.name or nil end,
         GetSpellSubtext = function(id) local s = state.spells[id]; return s and (s.sub or "") or nil end,
+        GetSpellTexture = function(id) local s = state.spells[id]; return s and s.icon or nil end,
+        RequestLoadSpellData = function(id) state.requested[#state.requested + 1] = id end,
     })
+    global("C_Timer", { After = function(seconds, fn) Mock.timers[#Mock.timers + 1] = { at = state.now + seconds, fn = fn } end })
     global("C_StableInfo", {
         GetActivePetList = function() return state.stable.active end,
         GetStabledPetList = function() return state.stable.stabled end,
@@ -245,11 +252,26 @@ function Mock.login()
     Mock.fire("PLAYER_LOGIN")
 end
 
-function Mock.advance(seconds)
-    Mock.state.now = Mock.state.now + seconds
+-- the one-shot timers that are due
+function Mock.runTimers()
+    local due = {}
+    for index = #Mock.timers, 1, -1 do
+        if Mock.timers[index].at <= Mock.state.now then
+            table.insert(due, 1, table.remove(Mock.timers, index))
+        end
+    end
+    for _, timer in ipairs(due) do
+        timer.fn()
+    end
 end
 
--- Beast Training opens with these services: { { name, sub = "Rank 2", type = "used"|"available"|"unavailable", cost, level } }
+function Mock.advance(seconds)
+    Mock.state.now = Mock.state.now + seconds
+    Mock.runTimers()
+end
+
+-- Beast Training opens with these services: { { name, sub = "Rank 2", type = "used"|"available"|"unavailable", cost, level } };
+-- Blizzard's trainer window (ClassTrainerFrame) is there by the time the event fires
 function Mock.trainer(services, points)
     local state = Mock.state
     state.trainerType = 3
@@ -257,12 +279,25 @@ function Mock.trainer(services, points)
     if points then
         state.points = points
     end
+    if not _G.ClassTrainerFrame then
+        newWidget("Frame", "ClassTrainerFrame", UIParent)
+    end
+    ClassTrainerFrame:Show()
     Mock.fire("TRAINER_SHOW")
+    Mock.runTimers()
+end
+
+-- a line of the system chat ("You have learned a new ability: Bite (Rank 2).")
+function Mock.system(text)
+    Mock.fire("CHAT_MSG_SYSTEM", text)
 end
 
 function Mock.leaveTrainer()
     Mock.state.trainerType = nil
     Mock.state.services = {}
+    if _G.ClassTrainerFrame then
+        ClassTrainerFrame:Hide()
+    end
     Mock.fire("TRAINER_CLOSED")
 end
 
@@ -298,13 +333,25 @@ function Mock.slash(text)
     SlashCmdList.AKFOREVERHUNTERTRAINING(text)
 end
 
--- the window's rows as plain text ("left | right"), colours stripped
+-- the window's rows as plain text ("left | right"), colours and inline icons stripped
+local function plain(text)
+    return (tostring(text):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T[^|]*|t ?", ""))
+end
+
 function Mock.rows()
     local list = {}
     for _, entry in ipairs(Mock.ns.Window.lines or {}) do
-        local left = tostring(entry.text):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-        local right = tostring(entry.right or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        local left, right = plain(entry.text), plain(entry.right or "")
         list[#list + 1] = left .. (right ~= "" and (" | " .. right) or "")
+    end
+    return list
+end
+
+-- the rows as the font strings get them, icons and colours included
+function Mock.rawRows()
+    local list = {}
+    for _, entry in ipairs(Mock.ns.Window.lines or {}) do
+        list[#list + 1] = tostring(entry.text) .. " | " .. tostring(entry.right or "")
     end
     return list
 end

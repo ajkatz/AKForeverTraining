@@ -7,18 +7,22 @@ For **World of Warcraft: Forever** (1.60.1, Interface 16001).
 Every ability a hunter's pet can learn, rank by rank, with every beast that teaches it - and which ranks
 you have. Beast Training shows what you own; this shows where the rest is.
 
-- **Abilities**: 30 abilities with their families and 145 ranks (pet level, training-point cost), each
-  coloured known / your pet has it / not learned / the pet trainer sells it / nobody known to teach it. A
-  rank opens onto the beasts that teach it - 300 entries, lowest level first, with zone and family; a beast
-  above your level says so.
+- **Abilities**: 30 abilities with their icons and their families as icons, 145 ranks with pet level,
+  training-point cost and what each does ("31 to 37 damage"), each coloured known / your pet has it / a pet
+  of yours has it / not learned / not seen yet / the pet trainer sells it / nobody known to teach it. An
+  ability opens onto its words; a rank onto its full text and the beasts that teach it - 300 entries,
+  lowest level first, with zone and family icon; a beast above your level says so.
 - **Beasts**: a beast's name, a family, or your target - what it knows with your status beside each rank,
   and what its family can learn with the highest rank you have. 465 beasts in 19 families.
+- **A button on Beast Training** opens the window beside it; `/aht auto on` opens it by itself.
 - **What you have learned** is read from Beast Training each time it is open (the client keeps no list an
-  addon can ask for) and kept per character - open it once after installing. Your pet's spellbook and the
-  stable's lists are read as they change.
-- **The table learns**: the first time a pet is seen, what it knows is written down as what the beast knew
-  when tamed, account-wide. The new Forever abilities (Web, Swipe, Pinch, Savage Rend, Dust Cloud, Tendon
-  Rip, Dismember, Lava Breath, Trickster's Dance) have no known teacher yet; the first tamed pet that
-  carries one will say how they come.
+  addon can ask for) and kept per character - open it once after installing. Beast Training lists only
+  what the pet at your side can learn, so a rank of a family you have never opened it with says "not seen
+  yet". The chat's "You have learned a new ability" line counts too. Your pet's spellbook and the stable's
+  lists are read as they change; the icons the client shows replace the data's.
+- **The table learns**: a pet first seen more than a minute after the addon's first login was tamed with
+  it running, and what it knows is written down as what the beast knew, account-wide. The new Forever
+  abilities (Web, Swipe, Pinch, Savage Rend, Dust Cloud, Tendon Rip, Dismember, Lava Breath, Trickster's
+  Dance) have no known teacher yet; the first tamed pet that carries one will say how they come.
 - The table is generated from Petopia Forever and ForeverChanges, beta data of October 2026.
-- `/aht`, `/aht show beasts`, `/aht find <beast or family>`, `/aht target`, `/aht diag`.
+- `/aht`, `/aht show beasts`, `/aht find <beast or family>`, `/aht target`, `/aht auto on|off`, `/aht diag`.

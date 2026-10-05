@@ -170,6 +170,7 @@ end
 ------------------------------------------------------------------------
 local OPTION_DEFAULTS = {
     enabled = true,
+    auto = false, -- open the window beside Beast Training whenever that opens ('/aht auto on'); the button on it is always there
 }
 
 -- Realm names are squeezed ("Classic Beta PvE" -> "ClassicBetaPvE"): GetRealmName() gives the spaced
@@ -247,8 +248,10 @@ local function bindProfile()
         fillGaps(cdb, ns.cdb)
     end
     cdb.options = cdb.options or {}
-    cdb.learned = cdb.learned or {} -- [ability name] = { [rank] = { at = <time>, cost = <TP> } } - what Beast Training listed
-    cdb.pets = cdb.pets or {}       -- [pet name] = { family, level, knows = { [ability] = { [rank] = true } }, seen }
+    cdb.learned = cdb.learned or {}             -- [ability name] = { [rank] = { at, cost, level, status } } - what Beast Training listed, or chat said
+    cdb.pets = cdb.pets or {}                   -- [pet name] = { family, level, knows = { [ability] = { [rank] = true } }, seen }
+    cdb.seenFamilies = cdb.seenFamilies or {}   -- [family] = when Beast Training was read with a pet of that family out
+    cdb.firstLogin = cdb.firstLogin or (type(time) == "function" and time() or 0) -- pets from before the addon do not teach the beast table
     ns.characterKey, ns.cdb = key, cdb
 end
 
@@ -264,10 +267,15 @@ local function initDB()
     db.schema = db.schema or 1
     db.loads = (db.loads or 0) + 1
     db.chars = db.chars or {}
+    if db.schema < 2 then
+        db.beasts = {} -- the first build took pets from before the addon for freshly tamed beasts: forgotten
+        db.schema = 2
+    end
     db.beasts = db.beasts or {} -- what tamed pets taught about beasts: [creature name] = { family, level, zone, knows = { [ability] = { [rank] = true } }, id }
+    db.icons = db.icons or {}   -- [ability name] = the texture the client showed for it (Beast Training, the spellbook)
 
     ns.db = db
-    ns.cdb = { options = {}, learned = {}, pets = {} } -- a stand-in until bindProfile, at PLAYER_LOGIN
+    ns.cdb = { options = {}, learned = {}, pets = {}, seenFamilies = {} } -- a stand-in until bindProfile, at PLAYER_LOGIN
 end
 
 function ns:GetOption(key)

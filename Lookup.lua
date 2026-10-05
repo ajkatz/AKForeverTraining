@@ -216,6 +216,45 @@ function Lookup.LearnedBeasts()
     return list
 end
 
+------------------------------------------------------------------------
+-- Icons: an ability's, as the client showed it (db.icons) or as the data names it; a family's, as the
+-- stable draws them. IconText makes the inline texture a FontString can carry.
+------------------------------------------------------------------------
+function Lookup.Icon(ability)
+    local a = type(ability) == "table" and ability or Lookup.Ability(ability)
+    local name = a and a.name or ability
+    local seen = ns.db and ns.db.icons and ns.db.icons[name]
+    if seen then
+        return seen
+    end
+    if a and a.icon and a.icon ~= "" then
+        return "Interface\\Icons\\" .. a.icon
+    end
+    return "Interface\\Icons\\INV_Misc_QuestionMark"
+end
+
+function Lookup.FamilyIcon(family)
+    local icon = family and Data.familyIcons[family]
+    return icon and ("Interface\\Icons\\" .. icon) or nil
+end
+
+function Lookup.IconText(icon, size)
+    if not icon then
+        return ""
+    end
+    size = size or 16
+    return "|T" .. tostring(icon) .. ":" .. size .. ":" .. size .. ":0:0:64:64:4:60:4:60|t "
+end
+
+-- the icons of a list of families in a row
+function Lookup.FamilyIcons(families, size)
+    local parts = {}
+    for _, family in ipairs(families or {}) do
+        parts[#parts + 1] = Lookup.IconText(Lookup.FamilyIcon(family), size or 14)
+    end
+    return table.concat(parts)
+end
+
 function Lookup.Counts()
     local abilities, ranks, teaching, beasts = #Data.abilities, 0, 0, 0
     for _, ability in ipairs(Data.abilities) do

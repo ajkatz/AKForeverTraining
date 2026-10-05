@@ -7,17 +7,40 @@ local _, ns = ...
 local Data = {}
 ns.Data = Data
 
--- { key, name, all (every family) or families, ranks = { { rank, level, cost (training points), text,
---   trainer = true (the pet trainer teaches it) | unknown = true (nobody known yet) | beasts = { { name, family, min, max, zone } } } } }
+-- The icon of each family, as the client's stable and pet frames draw them (Interface\Icons\...)
+Data.familyIcons = {
+    ["Bat"] = "Ability_Hunter_Pet_Bat",
+    ["Bear"] = "Ability_Hunter_Pet_Bear",
+    ["Bird of Prey"] = "Ability_Hunter_Pet_Owl",
+    ["Boar"] = "Ability_Hunter_Pet_Boar",
+    ["Carrion Bird"] = "Ability_Hunter_Pet_Vulture",
+    ["Cat"] = "Ability_Hunter_Pet_Cat",
+    ["Core Hound"] = "Ability_Hunter_Pet_CoreHound",
+    ["Crab"] = "Ability_Hunter_Pet_Crab",
+    ["Crocolisk"] = "Ability_Hunter_Pet_Crocolisk",
+    ["Fox"] = "Ability_Hunter_Pet_Fox",
+    ["Gorilla"] = "Ability_Hunter_Pet_Gorilla",
+    ["Hyena"] = "Ability_Hunter_Pet_Hyena",
+    ["Raptor"] = "Ability_Hunter_Pet_Raptor",
+    ["Scorpid"] = "Ability_Hunter_Pet_Scorpid",
+    ["Spider"] = "Ability_Hunter_Pet_Spider",
+    ["Tallstrider"] = "Ability_Hunter_Pet_TallStrider",
+    ["Turtle"] = "Ability_Hunter_Pet_Turtle",
+    ["Wind Serpent"] = "Ability_Hunter_Pet_WindSerpent",
+    ["Wolf"] = "Ability_Hunter_Pet_Wolf",
+}
+
+-- { key, name, text (its own words), icon (Interface\Icons\<icon>), all (every family) or families, ranks = { { rank, level,
+--   cost (training points), text, trainer = true (the pet trainer teaches it) | unknown = true (nobody known yet) | beasts = { { name, family, min, max, zone } } } } }
 Data.abilities = {
-    { key = "arcaneresistance", name = "Arcane Resistance", all = true, families = {  },
+    { key = "arcaneresistance", name = "Arcane Resistance", text = "Increases Arcane Resistance.", icon = "spell_nature_starfall", all = true, families = {  },
       ranks = {
         { rank = 1, level = 20, cost = 5, text = "Increases Arcane Resistance by 30 .", trainer = true },
         { rank = 2, level = 30, cost = 15, text = "Increases Arcane Resistance by 60 .", trainer = true },
         { rank = 3, level = 40, cost = 45, text = "Increases Arcane Resistance by 90 .", trainer = true },
         { rank = 4, level = 50, cost = 90, text = "Increases Arcane Resistance by 120 .", trainer = true },
       } },
-    { key = "bite", name = "Bite", all = false, families = { "Bat", "Bear", "Boar", "Carrion Bird", "Cat", "Core Hound", "Crocolisk", "Fox", "Gorilla", "Hyena", "Raptor", "Spider", "Tallstrider", "Turtle", "Wind Serpent", "Wolf" },
+    { key = "bite", name = "Bite", text = "Bite the enemy, causing damage.", icon = "ability_racial_cannibalize", all = false, families = { "Bat", "Bear", "Boar", "Carrion Bird", "Cat", "Core Hound", "Crocolisk", "Fox", "Gorilla", "Hyena", "Raptor", "Spider", "Tallstrider", "Turtle", "Wind Serpent", "Wolf" },
       ranks = {
         { rank = 1, level = 1, cost = 1, text = "Bite the enemy, causing 7 to 9 damage.", beasts = {
           { "Ragged Scavenger", "Wolf", 2, 3, "Tirisfal Glades" },
@@ -120,7 +143,7 @@ Data.abilities = {
         { rank = 8, level = 56, cost = 25, text = "Bite the enemy, causing 81 to 99 damage.", beasts = {
         } },
       } },
-    { key = "charge", name = "Charge", all = false, families = { "Boar" },
+    { key = "charge", name = "Charge", text = "Charges an enemy, immobilizes it for 1 sec, and adds melee attack power to the boar's next attack.", icon = "ability_hunter_pet_boar", all = false, families = { "Boar" },
       ranks = {
         { rank = 1, level = 1, cost = 5, text = "Charges an enemy, immobilizes it for 1 sec, and adds 66 melee attack power to the boar's next attack.", beasts = {
           { "Mottled Boar", "Boar", 1, 2, "Durotar" },
@@ -162,7 +185,7 @@ Data.abilities = {
           { "Plagued Swine", "Boar", 60, 60, "Eastern Plaguelands" },
         } },
       } },
-    { key = "claw", name = "Claw", all = false, families = { "Bear", "Bird of Prey", "Carrion Bird", "Cat", "Crab", "Raptor", "Scorpid" },
+    { key = "claw", name = "Claw", text = "Claw the enemy, causing damage.", icon = "ability_druid_rake", all = false, families = { "Bear", "Bird of Prey", "Carrion Bird", "Cat", "Crab", "Raptor", "Scorpid" },
       ranks = {
         { rank = 1, level = 1, cost = 1, text = "Claw the enemy, causing 4 to 6 damage.", beasts = {
           { "Scorpid Worker", "Scorpid", 3, 3, "Durotar" },
@@ -228,7 +251,7 @@ Data.abilities = {
           { "Winterspring Screecher", "Bird of Prey", 57, 59, "Winterspring" },
         } },
       } },
-    { key = "cower", name = "Cower", all = true, families = {  },
+    { key = "cower", name = "Cower", text = "Cower, causing no damage but lowering threat, making the enemy less likely to attack.", icon = "ability_druid_cower", all = true, families = {  },
       ranks = {
         { rank = 1, level = 5, cost = 8, text = "Cower, causing no damage but lowering threat, making the enemy less likely to attack.", beasts = {
           { "Juvenile Snow Leopard", "Cat", 5, 6, "Dun Morogh" },
@@ -271,7 +294,7 @@ Data.abilities = {
           { "Monstrous Plaguebat", "Bat", 56, 58, "Eastern Plaguelands" },
         } },
       } },
-    { key = "dash", name = "Dash", all = false, families = { "Bear", "Boar", "Cat", "Crab", "Crocolisk", "Fox", "Gorilla", "Hyena", "Raptor", "Scorpid", "Spider", "Tallstrider", "Turtle", "Wolf" },
+    { key = "dash", name = "Dash", text = "Increases movement speed for 15 seconds.", icon = "ability_druid_dash", all = false, families = { "Bear", "Boar", "Cat", "Crab", "Crocolisk", "Fox", "Gorilla", "Hyena", "Raptor", "Scorpid", "Spider", "Tallstrider", "Turtle", "Wolf" },
       ranks = {
         { rank = 1, level = 30, cost = 15, text = "Increases movement speed by 40 % for 15 seconds.", beasts = {
           { "Stranglethorn Tiger", "Cat", 32, 33, "Stranglethorn Vale" },
@@ -310,14 +333,14 @@ Data.abilities = {
           { "Frostsaber Stalker", "Cat", 59, 60, "Winterspring" },
         } },
       } },
-    { key = "demoralizingscreech", name = "Demoralizing Screech", all = false, families = { "Carrion Bird" },
+    { key = "demoralizingscreech", name = "Demoralizing Screech", text = "Blasts a single enemy for damage and lowers the melee attack power of all enemies in melee range. Effect lasts 4 sec.", icon = "ability_hunter_pet_bat", all = false, families = { "Carrion Bird" },
       ranks = {
         { rank = 1, level = 8, cost = 10, text = "Blasts a single enemy for 7 to 9 damage and lowers the melee attack power of all enemies in melee range by 63 . Effect lasts 4 sec.", unknown = true },
         { rank = 2, level = 24, cost = 15, text = "Blasts a single enemy for 9 to 13 damage and lowers the melee attack power of all enemies in melee range by 111 . Effect lasts 4 sec.", unknown = true },
         { rank = 3, level = 48, cost = 20, text = "Blasts a single enemy for 21 to 27 damage and lowers the melee attack power of all enemies in melee range by 164 . Effect lasts 4 sec.", unknown = true },
         { rank = 4, level = 56, cost = 25, text = "Blasts a single enemy for 24 to 42 damage and lowers the melee attack power of all enemies in melee range by 204 . Effect lasts 4 sec.", unknown = true },
       } },
-    { key = "dismember", name = "Dismember", all = false, families = { "Crocolisk" },
+    { key = "dismember", name = "Dismember", text = "Viciously bites enemy appendages for damage and reduces the effectiveness of any healing by 50% for 10 sec.", icon = "ability_hunter_pet_crocolisk", all = false, families = { "Crocolisk" },
       ranks = {
         { rank = 1, level = 12, cost = 0, text = "Viciously bites enemy appendages for 11 to 13 damage and reduces the effectiveness of any healing by 50% for 10 sec.", unknown = true },
         { rank = 2, level = 24, cost = 0, text = "Viciously bites enemy appendages for 18 to 20 damage and reduces the effectiveness of any healing by 50% for 10 sec.", unknown = true },
@@ -325,7 +348,7 @@ Data.abilities = {
         { rank = 4, level = 48, cost = 0, text = "Viciously bites enemy appendages for 39 to 45 damage and reduces the effectiveness of any healing by 50% for 10 sec.", unknown = true },
         { rank = 5, level = 60, cost = 0, text = "Viciously bites enemy appendages for 50 to 58 damage and reduces the effectiveness of any healing by 50% for 10 sec.", unknown = true },
       } },
-    { key = "dive", name = "Dive", all = false, families = { "Bat", "Bird of Prey", "Carrion Bird", "Wind Serpent" },
+    { key = "dive", name = "Dive", text = "Increases movement speed for 15 seconds.", icon = "spell_shadow_burningspirit", all = false, families = { "Bat", "Bird of Prey", "Carrion Bird", "Wind Serpent" },
       ranks = {
         { rank = 1, level = 30, cost = 15, text = "Increases movement speed by 40 % for 15 seconds.", beasts = {
           { "Young Mesa Buzzard", "Carrion Bird", 31, 32, "Arathi Highlands" },
@@ -355,7 +378,7 @@ Data.abilities = {
           { "Winterspring Screecher", "Bird of Prey", 57, 59, "Winterspring" },
         } },
       } },
-    { key = "dustcloud", name = "Dust Cloud", all = false, families = { "Tallstrider" },
+    { key = "dustcloud", name = "Dust Cloud", text = "Your tallstrider kicks up an abrasive cloud of dust, reducing the target's Armor for 30 sec.", icon = "spell_nature_sleep", all = false, families = { "Tallstrider" },
       ranks = {
         { rank = 1, level = 12, cost = 0, text = "Your tallstrider kicks up an abrasive cloud of dust, reducing the target's Armor by 65 for 30 sec.", unknown = true },
         { rank = 2, level = 24, cost = 0, text = "Your tallstrider kicks up an abrasive cloud of dust, reducing the target's Armor by 175 for 30 sec.", unknown = true },
@@ -363,21 +386,21 @@ Data.abilities = {
         { rank = 4, level = 48, cost = 0, text = "Your tallstrider kicks up an abrasive cloud of dust, reducing the target's Armor by 395 for 30 sec.", unknown = true },
         { rank = 5, level = 60, cost = 0, text = "Your tallstrider kicks up an abrasive cloud of dust, reducing the target's Armor by 505 for 30 sec.", unknown = true },
       } },
-    { key = "fireresistance", name = "Fire Resistance", all = true, families = {  },
+    { key = "fireresistance", name = "Fire Resistance", text = "Increases Fire Resistance.", icon = "spell_fire_firearmor", all = true, families = {  },
       ranks = {
         { rank = 1, level = 20, cost = 5, text = "Increases Fire Resistance by 30 .", trainer = true },
         { rank = 2, level = 30, cost = 15, text = "Increases Fire Resistance by 60 .", trainer = true },
         { rank = 3, level = 40, cost = 45, text = "Increases Fire Resistance by 90 .", trainer = true },
         { rank = 4, level = 50, cost = 90, text = "Increases Fire Resistance by 120 .", trainer = true },
       } },
-    { key = "frostresistance", name = "Frost Resistance", all = true, families = {  },
+    { key = "frostresistance", name = "Frost Resistance", text = "Increases Frost Resistance.", icon = "spell_frost_frostward", all = true, families = {  },
       ranks = {
         { rank = 1, level = 20, cost = 5, text = "Increases Frost Resistance by 30 .", trainer = true },
         { rank = 2, level = 30, cost = 15, text = "Increases Frost Resistance by 60 .", trainer = true },
         { rank = 3, level = 40, cost = 45, text = "Increases Frost Resistance by 90 .", trainer = true },
         { rank = 4, level = 50, cost = 90, text = "Increases Frost Resistance by 120 .", trainer = true },
       } },
-    { key = "furioushowl", name = "Furious Howl", all = false, families = { "Wolf" },
+    { key = "furioushowl", name = "Furious Howl", text = "The wolf howls, increasing the melee attack power of all party members within 15 yards. Lasts 1 min.", icon = "ability_hunter_pet_wolf", all = false, families = { "Wolf" },
       ranks = {
         { rank = 1, level = 10, cost = 10, text = "The wolf howls, increasing the melee attack power of all party members within 15 yards by 139 . Lasts 1 min.", beasts = {
           { "Prairie Wolf Alpha", "Wolf", 9, 10, "Mulgore" },
@@ -402,7 +425,7 @@ Data.abilities = {
         { rank = 4, level = 56, cost = 25, text = "The wolf howls, increasing the melee attack power of all party members within 15 yards by 45 to 57 . Lasts 1 min.", beasts = {
         } },
       } },
-    { key = "greatstamina", name = "Great Stamina", all = true, families = {  },
+    { key = "greatstamina", name = "Great Stamina", text = "Stamina increased.", icon = "spell_nature_unyeildingstamina", all = true, families = {  },
       ranks = {
         { rank = 1, level = 1, cost = 5, text = "Stamina increased by 3 .", trainer = true },
         { rank = 2, level = 12, cost = 10, text = "Stamina increased by 5 .", trainer = true },
@@ -415,7 +438,7 @@ Data.abilities = {
         { rank = 9, level = 54, cost = 150, text = "Stamina increased by 32 .", trainer = true },
         { rank = 10, level = 60, cost = 185, text = "Stamina increased by 40 .", trainer = true },
       } },
-    { key = "growl", name = "Growl", all = true, families = {  },
+    { key = "growl", name = "Growl", text = "Taunt the target, increasing the likelihood the creature will focus attacks on your pet.", icon = "ability_physical_taunt", all = true, families = {  },
       ranks = {
         { rank = 1, level = 1, cost = 0, text = "Taunt the target, increasing the likelihood the creature will focus attacks on your pet.", trainer = true },
         { rank = 2, level = 10, cost = 0, text = "Taunt the target, increasing the likelihood the creature will focus attacks on your pet.", trainer = true },
@@ -425,12 +448,12 @@ Data.abilities = {
         { rank = 6, level = 50, cost = 0, text = "Taunt the target, increasing the likelihood the creature will focus attacks on your pet.", trainer = true },
         { rank = 7, level = 60, cost = 0, text = "Taunt the target, increasing the likelihood the creature will focus attacks on your pet.", trainer = true },
       } },
-    { key = "lavabreath", name = "Lava Breath", all = false, families = { "Core Hound" },
+    { key = "lavabreath", name = "Lava Breath", text = "Breathes molten lava at 2 nearby enemies, instantly dealing Fire damage and reducing the target's casting speed by 25% for 10 sec.", icon = "spell_fire_windsofwoe", all = false, families = { "Core Hound" },
       ranks = {
         { rank = 1, level = 48, cost = 0, text = "Breathes molten lava at 2 nearby enemies, instantly dealing 97 to 109 Fire damage and reducing the target's casting speed by 25% for 10 sec.", unknown = true },
         { rank = 2, level = 48, cost = 0, text = "Breathes molten lava at 2 nearby enemies, instantly dealing 123 to 137 Fire damage and reducing the target's casting speed by 25% for 10 sec.", unknown = true },
       } },
-    { key = "lightningbreath", name = "Lightning Breath", all = false, families = { "Wind Serpent" },
+    { key = "lightningbreath", name = "Lightning Breath", text = "Breathes lightning, instantly dealing Nature damage to a single target.", icon = "spell_nature_lightning", all = false, families = { "Wind Serpent" },
       ranks = {
         { rank = 1, level = 1, cost = 1, text = "Breathes lightning, instantly dealing 8 to 10 Nature damage to a single target.", unknown = true },
         { rank = 2, level = 12, cost = 5, text = "Breathes lightning, instantly dealing 20 to 22 Nature damage to a single target.", beasts = {
@@ -454,7 +477,7 @@ Data.abilities = {
         { rank = 6, level = 60, cost = 25, text = "Breathes lightning, instantly dealing 86 to 98 Nature damage to a single target.", beasts = {
         } },
       } },
-    { key = "naturalarmor", name = "Natural Armor", all = true, families = {  },
+    { key = "naturalarmor", name = "Natural Armor", text = "Armor increased.", icon = "spell_nature_spiritarmor", all = true, families = {  },
       ranks = {
         { rank = 1, level = 1, cost = 1, text = "Armor increased by 50 .", trainer = true },
         { rank = 2, level = 12, cost = 5, text = "Armor increased by 100 .", trainer = true },
@@ -467,14 +490,14 @@ Data.abilities = {
         { rank = 9, level = 54, cost = 125, text = "Armor increased by 810 .", trainer = true },
         { rank = 10, level = 60, cost = 150, text = "Armor increased by 1000 .", trainer = true },
       } },
-    { key = "natureresistance", name = "Nature Resistance", all = true, families = {  },
+    { key = "natureresistance", name = "Nature Resistance", text = "Increases Nature Resistance.", icon = "spell_nature_resistnature", all = true, families = {  },
       ranks = {
         { rank = 1, level = 20, cost = 5, text = "Increases Nature Resistance by 30 .", trainer = true },
         { rank = 2, level = 30, cost = 15, text = "Increases Nature Resistance by 60 .", trainer = true },
         { rank = 3, level = 40, cost = 45, text = "Increases Nature Resistance by 90 .", trainer = true },
         { rank = 4, level = 50, cost = 90, text = "Increases Nature Resistance by 120 .", trainer = true },
       } },
-    { key = "pinch", name = "Pinch", all = false, families = { "Crab" },
+    { key = "pinch", name = "Pinch", text = "Pinches an enemy's legs for damage and reduces movement speed by 50% for 9 sec.", icon = "ability_hunter_pet_crab", all = false, families = { "Crab" },
       ranks = {
         { rank = 1, level = 12, cost = 0, text = "Pinches an enemy's legs for 19 to 21 damage and reduces movement speed by 50% for 9 sec.", unknown = true },
         { rank = 2, level = 24, cost = 0, text = "Pinches an enemy's legs for 32 to 36 damage and reduces movement speed by 50% for 9 sec.", unknown = true },
@@ -482,7 +505,7 @@ Data.abilities = {
         { rank = 4, level = 48, cost = 0, text = "Pinches an enemy's legs for 68 to 78 damage and reduces movement speed by 50% for 9 sec.", unknown = true },
         { rank = 5, level = 60, cost = 0, text = "Pinches an enemy's legs for 88 to 102 damage and reduces movement speed by 50% for 9 sec.", unknown = true },
       } },
-    { key = "prowl", name = "Prowl", all = false, families = { "Cat" },
+    { key = "prowl", name = "Prowl", text = "Puts your pet in stealth mode, but slows its movement speed. The first attack from stealth receives a bonus to damage. Lasts until cancelled.", icon = "ability_druid_supriseattack", all = false, families = { "Cat" },
       ranks = {
         { rank = 1, level = 30, cost = 15, text = "Puts your pet in stealth mode, but slows its movement speed by 50 %. The first attack from stealth receives a 20 % bonus to damage. Lasts until cancelled.", beasts = {
           { "Mountain Lion", "Cat", 32, 33, "Alterac Mountains" },
@@ -499,7 +522,7 @@ Data.abilities = {
           { "Frostsaber Stalker", "Cat", 59, 60, "Winterspring" },
         } },
       } },
-    { key = "savagerend", name = "Savage Rend", all = false, families = { "Raptor" },
+    { key = "savagerend", name = "Savage Rend", text = "Slash an enemy with razor talons, causing the target to Bleed for damage over 18 sec.", icon = "ability_hunter_pet_raptor", all = false, families = { "Raptor" },
       ranks = {
         { rank = 1, level = 12, cost = 0, text = "Slash an enemy with razor talons, causing the target to Bleed for 30 damage over 18 sec.", unknown = true },
         { rank = 2, level = 24, cost = 0, text = "Slash an enemy with razor talons, causing the target to Bleed for 54 damage over 18 sec.", unknown = true },
@@ -507,7 +530,7 @@ Data.abilities = {
         { rank = 4, level = 48, cost = 0, text = "Slash an enemy with razor talons, causing the target to Bleed for 120 damage over 18 sec.", unknown = true },
         { rank = 5, level = 60, cost = 0, text = "Slash an enemy with razor talons, causing the target to Bleed for 156 damage over 18 sec.", unknown = true },
       } },
-    { key = "scorpidpoison", name = "Scorpid Poison", all = false, families = { "Scorpid" },
+    { key = "scorpidpoison", name = "Scorpid Poison", text = "Inflicts Nature damage over 10 sec. Effect can stack up to 5 times on a single target.", icon = "ability_poisonsting", all = false, families = { "Scorpid" },
       ranks = {
         { rank = 1, level = 8, cost = 10, text = "Inflicts 5 Nature damage over 10 sec. Effect can stack up to 5 times on a single target.", beasts = {
           { "Venomtail Scorpid", "Scorpid", 9, 10, "Durotar" },
@@ -540,21 +563,21 @@ Data.abilities = {
           { "Stonelash Flayer", "Scorpid", 58, 59, "Silithus" },
         } },
       } },
-    { key = "shadowresistance", name = "Shadow Resistance", all = true, families = {  },
+    { key = "shadowresistance", name = "Shadow Resistance", text = "Increases Shadow Resistance.", icon = "spell_shadow_antishadow", all = true, families = {  },
       ranks = {
         { rank = 1, level = 20, cost = 5, text = "Increases Shadow Resistance by 30 .", trainer = true },
         { rank = 2, level = 30, cost = 15, text = "Increases Shadow Resistance by 60 .", trainer = true },
         { rank = 3, level = 40, cost = 45, text = "Increases Shadow Resistance by 90 .", trainer = true },
         { rank = 4, level = 40, cost = 90, text = "Increases Shadow Resistance by 120 .", trainer = true },
       } },
-    { key = "shellshield", name = "Shell Shield", all = false, families = { "Turtle" },
+    { key = "shellshield", name = "Shell Shield", text = "Reduces all damage your pet takes by 50% and increases the time between your pet's attacks by 60%, but deals more damage with each attack. Lasts 12 sec.", icon = "ability_hunter_pet_turtle", all = false, families = { "Turtle" },
       ranks = {
         { rank = 1, level = 20, cost = 15, text = "Reduces all damage your pet takes by 50% and increases the time between your pet's attacks by 60%, but deals more damage with each attack. Lasts 12 sec.", beasts = {
           { "Snapjaw", "Turtle", 30, 31, "Hillsbrad Foothills" },
           { "Cranky Benj", "Turtle", 32, 32, "Alterac Mountains" },
         } },
       } },
-    { key = "swipe", name = "Swipe", all = false, families = { "Bear" },
+    { key = "swipe", name = "Swipe", text = "Swipe 3 nearby enemies, inflicting damage.", icon = "inv_misc_monsterclaw_03", all = false, families = { "Bear" },
       ranks = {
         { rank = 1, level = 12, cost = 0, text = "Swipe 3 nearby enemies, inflicting 4 damage.", unknown = true },
         { rank = 2, level = 24, cost = 0, text = "Swipe 3 nearby enemies, inflicting 8 to 10 damage.", unknown = true },
@@ -562,7 +585,7 @@ Data.abilities = {
         { rank = 4, level = 48, cost = 0, text = "Swipe 3 nearby enemies, inflicting 16 to 18 damage.", unknown = true },
         { rank = 5, level = 60, cost = 0, text = "Swipe 3 nearby enemies, inflicting 20 to 22 damage.", unknown = true },
       } },
-    { key = "tendonrip", name = "Tendon Rip", all = false, families = { "Hyena" },
+    { key = "tendonrip", name = "Tendon Rip", text = "Tears at an enemy's legs for damage over 9 sec and reduces movement speed by 50% for 9 sec.", icon = "ability_hunter_pet_hyena", all = false, families = { "Hyena" },
       ranks = {
         { rank = 1, level = 12, cost = 0, text = "Tears at an enemy's legs for 12 damage over 9 sec and reduces movement speed by 50% for 9 sec.", unknown = true },
         { rank = 2, level = 24, cost = 0, text = "Tears at an enemy's legs for 21 damage over 9 sec and reduces movement speed by 50% for 9 sec.", unknown = true },
@@ -570,7 +593,7 @@ Data.abilities = {
         { rank = 4, level = 48, cost = 0, text = "Tears at an enemy's legs for 45 damage over 9 sec and reduces movement speed by 50% for 9 sec.", unknown = true },
         { rank = 5, level = 60, cost = 0, text = "Tears at an enemy's legs for 60 damage over 9 sec and reduces movement speed by 50% for 9 sec.", unknown = true },
       } },
-    { key = "thunderstomp", name = "Thunderstomp", all = false, families = { "Gorilla" },
+    { key = "thunderstomp", name = "Thunderstomp", text = "Shakes the ground with thundering force, doing Nature damage to all enemies within 8 yards.", icon = "ability_hunter_pet_gorilla", all = false, families = { "Gorilla" },
       ranks = {
         { rank = 1, level = 30, cost = 15, text = "Shakes the ground with thundering force, doing 53 to 61 Nature damage to all enemies within 8 yards.", beasts = {
           { "Mistvale Gorilla", "Gorilla", 32, 33, "Stranglethorn Vale" },
@@ -586,11 +609,11 @@ Data.abilities = {
         } },
         { rank = 4, level = 60, cost = 0, text = "Shakes the ground with thundering force, doing 122 to 142 Nature damage to all enemies within 8 yards.", unknown = true },
       } },
-    { key = "trickstersdance", name = "Trickster's Dance", all = false, families = { "Fox" },
+    { key = "trickstersdance", name = "Trickster's Dance", text = "Increases your pet's chance to Dodge by 50% and decreases the time between your pet's attacks by 30%. Lasts 12 sec.", icon = "ability_hunter_aspectofthefox", all = false, families = { "Fox" },
       ranks = {
         { rank = 1, level = 20, cost = 0, text = "Increases your pet's chance to Dodge by 50% and decreases the time between your pet's attacks by 30%. Lasts 12 sec.", unknown = true },
       } },
-    { key = "web", name = "Web", all = false, families = { "Spider" },
+    { key = "web", name = "Web", text = "Entangles an enemy in a corrosive web, immobilizing them and dealing Nature damage over 4 sec.", icon = "spell_nature_web", all = false, families = { "Spider" },
       ranks = {
         { rank = 1, level = 12, cost = 0, text = "Entangles an enemy in a corrosive web, immobilizing them and dealing 12 Nature damage over 4 sec.", unknown = true },
         { rank = 2, level = 24, cost = 0, text = "Entangles an enemy in a corrosive web, immobilizing them and dealing 20 Nature damage over 4 sec.", unknown = true },
