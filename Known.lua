@@ -390,21 +390,32 @@ function Known:ReadMerchant()
     count = count and readableNumber(count[1]) or 0
     local seen, firstWares = 0, {}
     for index = 1, count do
-        local info = ns.Readable(GetMerchantItemInfo, index)
-        local name = info and ns.ReadableString(info[1])
-        -- the item id first (the names could be secret, or not English); the name when there is none
+        -- Forever keeps a merchant's item names secret (measured 2026-10-04: the name is a secret value, the
+        -- id is not), so each return is looked at on its own: a secret name does not cost us the price
+        local ok, rawName, texture, rawPrice = pcall(GetMerchantItemInfo, index)
+        if not ok then
+            rawName, texture, rawPrice = nil, nil, nil
+        end
+        local name = ns.ReadableString(rawName)
+        local price = readableNumber(rawPrice)
+        if ns.IsSecret(texture) then
+            texture = nil
+        end
+        -- the item id first (the names are secret, and could be in another language); the name when there is one
         local idInfo = type(GetMerchantItemID) == "function" and ns.Readable(GetMerchantItemID, index) or nil
         local id = idInfo and readableNumber(idInfo[1]) or nil
         local ability, rank = Lookup.Grimoire(name, id)
         if ability then
-            local price = readableNumber(info[3])
             ns.db.grimoires[ability.name] = ns.db.grimoires[ability.name] or {}
-            ns.db.grimoires[ability.name][rank] = { price = price, at = now() }
-            recordIcon(ability.name, info[2])
+            local known = ns.db.grimoires[ability.name][rank]
+            ns.db.grimoires[ability.name][rank] = { price = price or (known and known.price) or nil, at = now() }
+            if texture then
+                recordIcon(ability.name, texture)
+            end
             seen = seen + 1
         end
         if index <= 3 then
-            firstWares[index] = (name or (info and "<secret name>" or "<unreadable>")) .. " #" .. tostring(id)
+            firstWares[index] = (name or (rawName ~= nil and "<secret name>" or "<no name>")) .. " #" .. tostring(id) .. (price and (" " .. price .. "c") or " <no price>")
         end
     end
     local npc = ns.Readable(UnitName, "npc")

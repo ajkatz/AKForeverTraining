@@ -534,6 +534,14 @@ scenario("a warlock: the demons' abilities by rank, what the demon knows, the De
     Mock.merchant({ { name = "Soul Shard", price = 0 }, { name = "Refreshing Spring Water", price = 25 } }, "Innkeeper")
     equal(Known.atDemonTrainer, false); equal(button:IsShown(), false)
     Mock.leaveMerchant()
+    -- Forever's Demon Trainer as it really answers: secret names, the ids plain - and once, a secret price too
+    Mock.merchant({ { name = Mock.SECRET, price = 13684, texture = 136100, id = 16382 }, { name = Mock.SECRET, price = Mock.SECRET, id = 16383 }, { name = Mock.SECRET, price = 100, id = 6265 } }, Mock.SECRET)
+    equal(Known.atDemonTrainer, true, "the grimoires are known by their ids although the names are secret"); equal(button:IsShown(), true)
+    equal(Known:Price("Devour Magic", 3), 13684); equal(Known:Price("Devour Magic", 4), nil, "a secret price is no price")
+    equal(Known.lastMerchant.grimoires, 2); equal(Known.lastMerchant.items, 3); equal(Known.lastMerchant.vendor, nil, "a secret vendor name is not kept")
+    check(Known.lastMerchant.first[1] == "<secret name> #16382 13684c" and Known.lastMerchant.first[2] == "<secret name> #16383 <no price>", table.concat(Known.lastMerchant.first, " | "))
+    equal(#Mock.errors, 0, Mock.errors[1])
+    Mock.leaveMerchant()
     -- a hunter sees none of this
     ns = start()
     equal(ns.class, "HUNTER")
