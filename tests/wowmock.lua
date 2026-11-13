@@ -1,4 +1,4 @@
--- Stand-in for the WoW client, enough to run AKForeverBeastTraining under a plain Lua interpreter. Same
+-- Stand-in for the WoW client, enough to run AKForeverTraining under a plain Lua interpreter. Same
 -- design as the other addons' mocks. What it models of Blizzard's side:
 --
 --  * widgets: frames, buttons, a scroll frame, an edit box, font strings - only the methods the addon uses;
@@ -14,8 +14,8 @@
 local Mock = {}
 
 local REAL_PRINT = print
-local ADDON = "AKForeverBeastTraining"
-local FILES = { "Core.lua", "Data.lua", "Demons.lua", "Lookup.lua", "Known.lua", "Window.lua", "Diagnostics.lua" }
+local ADDON = "AKForeverTraining"
+local FILES = { "Core.lua", "Data.lua", "Demons.lua", "Spells.lua", "Lookup.lua", "Known.lua", "Class.lua", "Window.lua", "Diagnostics.lua" }
 
 Mock.SECRET = setmetatable({}, { __tostring = function() return "<SECRET>" end })
 
@@ -64,6 +64,36 @@ function methods.StopMovingOrSizing(self) end
 function methods.SetBackdrop(self, b) self.__backdrop = b end
 function methods.SetBackdropColor(self) end
 function methods.SetHighlightTexture(self) end
+-- Blizzard's dropdown: the generator, its radios, the selected one's text on the button
+local function menuEntries(self)
+    local entries = {}
+    local root = { CreateRadio = function(_, text, isSelected, setSelected)
+        entries[#entries + 1] = { text = text, isSelected = isSelected, setSelected = setSelected }
+    end }
+    if self.__menu then self.__menu(self, root) end
+    return entries
+end
+function methods.SetupMenu(self, fn) self.__menu = fn; methods.GenerateMenu(self) end
+function methods.GenerateMenu(self)
+    for _, entry in ipairs(menuEntries(self)) do
+        if entry.isSelected() then self.__text = entry.text end
+    end
+end
+methods.MenuEntries = menuEntries
+-- a tooltip frame: what it was asked to show
+function methods.SetOwner(self, owner, anchor) self.__owner, self.__anchor, self.__tip, self.__lines = owner, anchor, nil, {} end
+function methods.SetItemByID(self, id) self.__tip = "item:" .. tostring(id) end
+function methods.SetSpellByID(self, id) self.__tip = "spell:" .. tostring(id) end
+function methods.AddLine(self, text) self.__lines = self.__lines or {}; self.__lines[#self.__lines + 1] = text end
+-- the mouse over a frame, and off it
+function methods.Enter(self) if self.__scripts.OnEnter then self.__scripts.OnEnter(self) end end
+function methods.Leave(self) if self.__scripts.OnLeave then self.__scripts.OnLeave(self) end end
+function methods.SetJustifyV(self) end
+function methods.SetBackdropBorderColor(self, r, g, b) self.__border = { r, g, b } end
+function methods.SetTexCoord(self) end
+function methods.SetTexture(self, t) self.__texture = t end
+function methods.GetStringHeight(self) local _, n = tostring(self.__text or ""):gsub("\n", ""); return 12 * (n + 1) end
+function methods.CreateTexture(self, name) return newWidget("Texture", name, self) end
 function methods.SetAutoFocus(self) end
 function methods.ClearFocus(self) end
 function methods.SetJustifyH(self) end
@@ -89,9 +119,9 @@ function methods.CreateFontString(self, name, layer, font)
     return fs
 end
 function methods.RegisterEvent(self, event) self.__events[event] = true end
-function methods.Click(self)
+function methods.Click(self, mouseButton)
     if self.__scripts.OnClick then
-        self.__scripts.OnClick(self)
+        self.__scripts.OnClick(self, mouseButton or "LeftButton")
     end
 end
 
@@ -206,7 +236,14 @@ function Mock.install(options)
             if not state.units.pet then return nil end
             return #state.petSpells, "PET"
         end,
+        -- the character's own spellbook: options.book = { spell names } in one skill line
+        GetNumSpellBookSkillLines = function() return #state.book > 0 and 1 or 0 end,
+        GetSpellBookSkillLineInfo = function(line) return { name = "General", itemIndexOffset = 0, numSpellBookItems = #state.book } end,
         GetSpellBookItemInfo = function(index, bank)
+            if bank == 0 then
+                local name = state.book[index]
+                return name and { name = name, spellID = index, itemType = 1 } or nil
+            end
             if bank ~= 1 then return nil end
             local s = state.petSpells[index]
             if not s then return nil end
@@ -219,7 +256,33 @@ function Mock.install(options)
         GetSpellSubtext = function(id) local s = state.spells[id]; return s and (s.sub or "") or nil end,
         GetSpellTexture = function(id) local s = state.spells[id]; return s and s.icon or nil end,
         RequestLoadSpellData = function(id) state.requested[#state.requested + 1] = id end,
+        GetSpellDescription = function(id) return state.spellText[id] or "" end,
+        GetSpellInfo = function(name) return nil end,
     })
+    -- the class side: spells the character has (by id), its race and faction, its skill lines
+    state.playerSpells, state.book, state.spellText = {}, options.book or {}, options.spellText or {}
+    for _, id in ipairs(options.playerSpells or {}) do state.playerSpells[id] = true end
+    state.race, state.faction, state.skills = options.race or "Dwarf", options.faction or "Alliance", options.skills or {}
+    global("IsPlayerSpell", function(id) if state.secretSpells then return Mock.SECRET end return state.playerSpells[id] == true end)
+    -- TooltipDataProcessor: Mock.spellTooltip(id) builds GameTooltip for a spell and runs the post calls
+    local postCalls = {}
+    global("TooltipDataProcessor", { AddTooltipPostCall = function(kind, fn)
+        postCalls[kind] = postCalls[kind] or {}
+        table.insert(postCalls[kind], fn)
+    end })
+    G.Enum.TooltipDataType = { Item = 0, Spell = 1, Unit = 2 }
+    global("GameTooltip", newWidget("GameTooltip", nil, nil))
+    function Mock.spellTooltip(id)
+        GameTooltip.__lines = {}
+        for _, fn in ipairs(postCalls[1] or {}) do
+            fn(GameTooltip, { type = 1, id = id })
+        end
+        return GameTooltip.__lines
+    end
+    global("UnitRace", function(unit) return state.race, (string.gsub(state.race, " ", "")), 1 end)
+    global("UnitFactionGroup", function(unit) return state.faction, state.faction end)
+    global("GetNumSkillLines", function() return #state.skills end)
+    global("GetSkillLineInfo", function(i) local k = state.skills[i]; if not k then return nil end return k.name, false, false, k.rank, 0, 0, k.max or 300 end)
     global("C_Timer", { After = function(seconds, fn) Mock.timers[#Mock.timers + 1] = { at = state.now + seconds, fn = fn } end })
     global("C_StableInfo", {
         GetActivePetList = function() return state.stable.active end,
@@ -227,9 +290,9 @@ function Mock.install(options)
     })
 
     if options.db then
-        global("AKForeverBeastTrainingDB", options.db)
+        global("AKForeverTrainingDB", options.db)
     else
-        global("AKForeverBeastTrainingDB", nil)
+        global("AKForeverTrainingDB", nil)
     end
 
     -- the addon's files, in the TOC's order, in a 5.1-shaped environment
@@ -289,6 +352,28 @@ end
 function Mock.advance(seconds)
     Mock.state.now = Mock.state.now + seconds
     Mock.runTimers()
+end
+
+-- a class trainer (or a Weapon Master, a riding trainer) opens with these services:
+-- { { name, sub = "Rank 2", type = "used"|"available"|"unavailable", cost, level } }
+function Mock.classTrainer(services, npc)
+    local state = Mock.state
+    state.trainerType = 0
+    state.services = services
+    state.units.npc = npc and { name = npc, level = 30 } or state.units.npc
+    if not _G.ClassTrainerFrame then
+        newWidget("Frame", "ClassTrainerFrame", UIParent)
+    end
+    ClassTrainerFrame.FilterDropdown = ClassTrainerFrame.FilterDropdown or CreateFrame("Button", nil, ClassTrainerFrame)
+    ClassTrainerFrame:Show()
+    Mock.fire("TRAINER_SHOW")
+    Mock.runTimers()
+end
+
+-- a spell learned (or forgotten): IsPlayerSpell answers so, and SPELLS_CHANGED fires
+function Mock.learnSpell(id, known)
+    Mock.state.playerSpells[id] = known ~= false or nil
+    Mock.fire("SPELLS_CHANGED")
 end
 
 -- Beast Training opens with these services: { { name, sub = "Rank 2", type = "used"|"available"|"unavailable", cost, level } };
@@ -385,7 +470,7 @@ function Mock.target(info)
 end
 
 function Mock.slash(text)
-    SlashCmdList.AKFOREVERBEASTTRAINING(text)
+    SlashCmdList.AKFOREVERTRAINING(text)
 end
 
 -- the window's rows as plain text ("left | right"), colours and inline icons stripped
@@ -425,6 +510,16 @@ function Mock.clickRow(index)
     local entry = Mock.ns.Window.lines and Mock.ns.Window.lines[index]
     assert(entry and entry.click, "no clickable row " .. tostring(index))
     entry.click()
+end
+
+-- the card frame showing the entry with this title (to hover it)
+function Mock.cardFor(title)
+    for _, frame in ipairs(Mock.frames) do
+        if frame.entry and frame.entry.text == title and frame.__shown then
+            return frame
+        end
+    end
+    error("no card " .. title)
 end
 
 Mock.realPrint = REAL_PRINT

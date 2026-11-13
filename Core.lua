@@ -1,9 +1,9 @@
--- AKForeverBeastTraining core: namespace, safe calls, event dispatch, message bus, saved variables,
+-- AKForeverTraining core: namespace, safe calls, event dispatch, message bus, saved variables,
 -- session log and slash commands.
 --
 -- The mission of this addon family, built for the WoW: Forever game mode: minimalistic UI additions that
 -- bring out the utility Blizzard's UI does not give - minimal in nature, no Lua errors, always smooth. So:
--- nothing runs on a timer, every entry point goes through ns.SafeCall, and every error is kept for /abt diag.
+-- nothing runs on a timer, every entry point goes through ns.SafeCall, and every error is kept for /aktr diag.
 --
 -- What this addon is for: a hunter's pet learns its abilities from the beasts of the world - a rank at a
 -- time, from a beast that knows it - and Blizzard's Beast Training shows only what you already have. This
@@ -23,7 +23,7 @@ if string.find(ns.version, "@", 1, true) then
 end
 ns.version = (string.gsub(ns.version, "^v", ""))
 
-local PRINT_PREFIX = "|cffabd473AKForeverBeastTraining|r: "
+local PRINT_PREFIX = "|cffabd473AKForeverTraining|r: "
 
 function ns:Print(...)
     local parts = {}
@@ -76,7 +76,7 @@ function ns.ReadableString(value)
 end
 
 ------------------------------------------------------------------------
--- Safe calls: every distinct error is kept for /abt diag.
+-- Safe calls: every distinct error is kept for /aktr diag.
 ------------------------------------------------------------------------
 ns.errors = {}
 
@@ -98,7 +98,7 @@ function ns.SafeCall(fn, ...)
 end
 
 ------------------------------------------------------------------------
--- Session log (ring buffer), saved with /abt diag and on logout
+-- Session log (ring buffer), saved with /aktr diag and on logout
 ------------------------------------------------------------------------
 local LOG_MAX = 80
 ns.sessionLog = {}
@@ -170,7 +170,8 @@ end
 ------------------------------------------------------------------------
 local OPTION_DEFAULTS = {
     enabled = true,
-    auto = false, -- open the window beside Beast Training / the Demon Trainer whenever that opens ('/abt auto on'); the button on it is always there
+    tooltip = true, -- a spell's tooltip says when a higher rank can be trained ('/aktr tooltip off')
+    auto = false, -- open the window beside Beast Training / the Demon Trainer whenever that opens ('/aktr auto on'); the button on it is always there
 }
 
 -- Realm names are squeezed ("Classic Beta PvE" -> "ClassicBetaPvE"): GetRealmName() gives the spaced
@@ -252,18 +253,19 @@ local function bindProfile()
     cdb.pets = cdb.pets or {}                   -- [pet name] = { family, level, knows = { [ability] = { [rank] = true } }, seen }
     cdb.pets[UNKNOWNOBJECT or "Unknown"] = nil  -- a pet seen before the client knew its name (an early build kept it)
     cdb.seenFamilies = cdb.seenFamilies or {}   -- [family] = when Beast Training was read with a pet of that family out
+    cdb.trained = cdb.trained or {}             -- [spell id] = true: a class trainer's window called it "used" (Class.lua)
     cdb.firstLogin = cdb.firstLogin or (type(time) == "function" and time() or 0) -- pets from before the addon do not teach the beast table
     ns.characterKey, ns.cdb = key, cdb
 end
 
 local function initDB()
-    if type(AKForeverBeastTrainingDB) ~= "table" then
-        AKForeverBeastTrainingDB = {}
+    if type(AKForeverTrainingDB) ~= "table" then
+        AKForeverTrainingDB = {}
         ns.savedStateSource = "none (first run, or the client did not load it)"
     else
         ns.savedStateSource = "client"
     end
-    local db = AKForeverBeastTrainingDB
+    local db = AKForeverTrainingDB
 
     db.schema = db.schema or 1
     db.loads = (db.loads or 0) + 1
@@ -277,9 +279,11 @@ local function initDB()
     db.spellRanks = db.spellRanks or {} -- [spell id] = { name, rank }: every pet ability spell seen with its rank, so a link in chat names its rank at once
     db.grimoires = db.grimoires or {}   -- [ability name] = { [rank] = { price, at } }: the Demon Trainer's prices, read from its window
     db.demonTrainers = db.demonTrainers or {} -- [npc name] = zone: the Demon Trainers met
+    db.trainer = db.trainer or {}       -- [CLASS] = { ["Spell:rank"] = { level, cost, at } }: a trainer's window, over the built-in table (Class.lua)
+    db.weaponMasters = db.weaponMasters or {} -- [npc name] = { [weapon skill] = true }: what each Weapon Master was seen to teach
 
     ns.db = db
-    ns.cdb = { options = {}, learned = {}, pets = {}, seenFamilies = {} } -- a stand-in until bindProfile, at PLAYER_LOGIN
+    ns.cdb = { options = {}, learned = {}, pets = {}, seenFamilies = {}, trained = {} } -- a stand-in until bindProfile, at PLAYER_LOGIN
 end
 
 function ns:GetOption(key)
@@ -297,7 +301,7 @@ function ns:SetOption(key, value)
 end
 
 ------------------------------------------------------------------------
--- Slash commands: modules register their own sub-commands; '/abt' alone opens the window ('/aht' is the old spelling)
+-- Slash commands: modules register their own sub-commands; '/aktr' alone opens the window ('/aht' is the old spelling)
 ------------------------------------------------------------------------
 local commands, commandOrder = {}, {}
 
@@ -306,10 +310,12 @@ function ns:RegisterCommand(name, help, fn)
     commandOrder[#commandOrder + 1] = name
 end
 
-SLASH_AKFOREVERBEASTTRAINING1 = "/akforeverbeasttraining"
-SLASH_AKFOREVERBEASTTRAINING2 = "/abt"
-SLASH_AKFOREVERBEASTTRAINING3 = "/aht"
-SlashCmdList["AKFOREVERBEASTTRAINING"] = function(message)
+SLASH_AKFOREVERTRAINING1 = "/aktr"
+SLASH_AKFOREVERTRAINING2 = "/akforevertraining"
+SLASH_AKFOREVERTRAINING3 = "/abt"
+SLASH_AKFOREVERTRAINING4 = "/aht"
+SLASH_AKFOREVERTRAINING5 = "/training"
+SlashCmdList["AKFOREVERTRAINING"] = function(message)
     local name, rest = string.match(message or "", "^%s*(%S*)%s*(.-)%s*$")
     local command = commands[string.lower(name or "")]
     if command then
@@ -322,7 +328,7 @@ SlashCmdList["AKFOREVERBEASTTRAINING"] = function(message)
     end
     ns:Print("v" .. ns.version .. " commands:")
     for _, commandName in ipairs(commandOrder) do
-        print("   |cffffd100/abt " .. commandName .. "|r - " .. commands[commandName].help)
+        print("   |cffffd100/aktr " .. commandName .. "|r - " .. commands[commandName].help)
     end
 end
 
@@ -340,8 +346,9 @@ end)
 local function readClass()
     local class
     if UnitClass then
-        local _, token = UnitClass("player")
+        local name, token = UnitClass("player")
         class = readable(token)
+        ns.className = readable(name)
     end
     ns.class = class or "HUNTER"
 end

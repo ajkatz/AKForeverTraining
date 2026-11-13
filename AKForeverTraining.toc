@@ -1,0 +1,18 @@
+## Interface: 16001
+## Version: @project-version@
+## Title: AKForeverTraining
+## Notes: Everything your character can train: every class spell rank by rank with the level and price, what you have and what you lack, what training up to your level costs and what everything costs - class spells, talent ranks, weapon skills, riding. A hunter's pet abilities and the beasts that teach them, a warlock's demon grimoires. '/aktr'
+## Author: Purrdee
+## X-License: MIT
+## IconTexture: Interface\AddOns\AKForeverTraining\icon
+## SavedVariables: AKForeverTrainingDB
+
+Core.lua
+Data.lua
+Demons.lua
+Spells.lua
+Lookup.lua
+Known.lua
+Class.lua
+Window.lua
+Diagnostics.lua

@@ -1,6 +1,50 @@
-# AKForeverBeastTraining
+# AKForeverTraining
 
-## 0.1.0 - first public release
+## 0.1.0 - unreleased (was AKForeverBeastTraining)
+
+For **World of Warcraft: Forever** (1.60.1, Interface 16001).
+
+Everything your character can be trained in, in the AKForeverRecipes look: a card per thing, green when
+you have it, gold when you can train it now, grey when it waits for a level; a card opens onto every rank.
+
+- **Spells**: every class trainer spell of all nine classes, rank by rank, with the level and the price
+  (Wowhead's WoW Forever trainer pages, read 2026-11-12: about 1,300 ranks) - what you have (asked of the
+  client by spell id; a higher rank covers the ones below), the next rank and when, each rank's level and
+  price. Talents' ranks are tagged and count once you have the talent; Forever's racial priest spells are
+  shown to their race only; New / Changed in Forever are tagged.
+- **The training card** on top: what training everything up to your level costs and what everything to
+  level 60 costs, by class spells, talent ranks, weapon skills, riding and (a warlock's) demon grimoires.
+  `/aktr cost` prints it.
+- **Weapons**: the weapon skills your class can learn, which you have, the price (Classic's 10s until a
+  Weapon Master's window says otherwise) and which Weapon Master teaches it.
+- **Riding**: Apprentice (level 40) and Journeyman (60), with the guides' Forever prices (100g, 1000g).
+- **A trainer's window corrects the table**: a class trainer's, Weapon Master's or riding trainer's
+  prices and levels win over the built-in ones, and what it calls "used" is known for good. Every class
+  trainer gets an "All training" button that opens the window beside it.
+- **Pet** (hunters) and **Beasts**, **Demons** (warlocks): the old AKForeverBeastTraining, now as cards -
+  every pet ability by rank with training points, what each does and the beasts that teach it; every beast
+  and family; a warlock's demon abilities with their grimoires and prices.
+- **Pet and demon cards read like the spells'**: the next rank to get, at what (pet) level, for how many
+  training points or what grimoire price, sorted by that level; opened, every rank with its level and cost.
+- **Hovering a card shows its tooltip**: the game's own for a spell, weapon skill or riding, the next
+  grimoire's for a demon ability, the ability's words and next rank for a pet ability.
+- **Paladins and warlocks**: each riding card names the class mount from the class trainer that gives the
+  same skill (Warhorse / Charger, Felsteed / Dreadsteed); once the trainer's window shows its price, the
+  training card counts that instead of the riding trainer's.
+- **Any class's training, from any character**: the class dropdown (bottom right) lists the nine classes,
+  yours marked; `/aktr class <class>` does the same. Another class's ranks
+  are none of yours, every race's spells are listed, its tabs (Pet, Beasts, Demons) come with it, and
+  prices a trainer showed any of your characters of that class still count.
+- **Money with the coin icons**: 16 and the silver coin, as the game shows it, instead of "16s".
+- **Spell tooltips** (spellbook, action bars) get a line when a higher rank can be trained: "Rank 3 can
+  be trained now (60s)", or "Rank 5 at level 40 (2g 20s)" - and a lower rank than you know says so
+  ("Lower rank - you know Rank 4"), so an old action bar button is no accidental downrank. `/aktr tooltip off`
+  turns them off.
+- `/aktr` (also `/training`, `/abt`, `/aht`, `/akforevertraining`).
+
+## 0.0.x - AKForeverBeastTraining (never released)
+
+### (the BeastTraining notes)
 
 For **World of Warcraft: Forever** (1.60.1, Interface 16001).
 

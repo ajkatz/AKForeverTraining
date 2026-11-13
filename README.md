@@ -1,17 +1,29 @@
-# AKForeverBeastTraining
+# AKForeverTraining
 
-For **World of Warcraft: Forever** (1.60.1, Interface 16001). Every ability a hunter's pet - or a
-warlock's demon - can learn, rank by rank, with every beast that teaches it or every grimoire that sells it,
-and which ranks you have. Beast Training shows what you own; this shows where the rest is.
+For **World of Warcraft: Forever** (1.60.1, Interface 16001). Everything your character can be trained
+in: every class spell rank by rank with its level and price, what you have and what you lack, what
+training up to your level costs and what everything costs - class spells, talent ranks, weapon skills,
+riding (and a warlock's grimoires). For a hunter, every pet ability and the beasts that teach it; for a
+warlock, every demon ability and its grimoire. `/aktr` opens it.
 
-Status: **v0.1.0 (2026-10-04)** - the hunter's half has run in the game (Beast Training's service list,
-the pet's spellbook, the "learned a new spell" lines); the warlock's half - the Demon Trainer's window, the
-demon's spellbook - is modelled on the client's own UI code and not yet seen in the game. `/abt diag`
-after the first visit says what came back.
+Status: **0.1.0, unreleased** - the class side is new and not yet seen in the game; the pet side (was
+AKForeverBeastTraining) has run in the game. `/aktr diag` says what came back.
 
-Install: CurseForge, Wago, or the zip from the GitHub release into `Interface\AddOns\AKForeverBeastTraining`.
+Install: CurseForge, Wago, or the zip from the GitHub release into `Interface\AddOns\AKForeverTraining`.
 
-## What it does
+## The class side
+
+A tab per kind of training - Spells, Weapons, Riding, and Pet + Beasts (hunter) or Demons (warlock) -
+each a list of cards in the AKForeverRecipes look. Missing / All / Known choose what is listed; the box
+searches names. The Spells tab opens with the training card: up to your level / everything, by kind.
+
+The spell table comes from Wowhead's WoW Forever trainer pages (one Alliance and one Horde trainer per
+class); what you know is asked of the client by each rank's spell id. Open a class trainer once: its
+prices win over the table's and what it calls "used" is kept. Weapon skill prices are Classic's 10s and
+riding is the guides' Forever price until a Weapon Master's or riding trainer's window says otherwise.
+
+## The pet side (hunters, warlocks)
+
 
 In Forever, as in Classic, a pet learns Bite 4 from a beast that knows Bite 4: you tame it, let it use the
 ability until the yellow line says you have learned it, and from then on Beast Training teaches it to any
@@ -24,8 +36,8 @@ the rest, 16 in all - from the grimoires the Demon Trainer sells for gold, rank 
 of Firebolt, Torment, Lash of Pain and Devour Magic comes with the demon. The addon says which rank each
 demon of yours carries and what the next one costs.
 
-**`/abt`** opens the window; so does the **Where to learn** button that appears inside Beast Training, left
-of its Filters dropdown - and at the right edge of the Demon Trainer's window for a warlock (`/abt auto on`
+**`/aktr`** opens the window; so does the **Where to learn** button that appears inside Beast Training, left
+of its Filters dropdown - and at the right edge of the Demon Trainer's window for a warlock (`/aktr auto on`
 opens the window beside either by itself).
 
 - **Abilities** - every ability with its icon, its families as icons, and its ranks with pet level,
@@ -37,8 +49,8 @@ opens the window beside either by itself).
   A beast's row jumps to the Beasts view.
 - **Beasts** - type a beast's name or a family, or press **Target** with a beast targeted: what it knows,
   with your status beside each rank, and what its family can learn, with the highest rank you have of each.
-  With nothing typed, the families with their icons and their own abilities. `/abt find <beast or family>`
-  prints the same to chat; `/abt target` asks about the target.
+  With nothing typed, the families with their icons and their own abilities. `/aktr find <beast or family>`
+  prints the same to chat; `/aktr target` asks about the target.
 - **Demons** (a warlock's second view) - the four demons with their icons and what each can learn, with the
   highest rank you have. In the Abilities view a demon's rank is coloured known (a demon of yours carries
   it - a demon keeps what it learned, summoned or not, and its spellbook holds only its highest rank of a
@@ -76,13 +88,13 @@ opens the window beside either by itself).
 
 | | |
 |---|---|
-| `/abt` | the window; `/abt show beasts` opens the Beasts view (the Demons view for a warlock) |
-| `/abt find <beast, family or demon>` | what it knows and what its family can learn, printed to chat |
-| `/abt target` | the Beasts view, asked about your target |
-| `/abt auto on\|off` | the window opens beside Beast Training or the Demon Trainer by itself (default off: the button opens it) |
-| `/abt diag` | a report into the settings file, then `/reload`: what the client offers, what was read of Beast Training, the Demon Trainer, the pet and the stable, every error |
+| `/aktr` | the window; `/aktr show beasts` opens the Beasts view (the Demons view for a warlock) |
+| `/aktr find <beast, family or demon>` | what it knows and what its family can learn, printed to chat |
+| `/aktr target` | the Beasts view, asked about your target |
+| `/aktr auto on\|off` | the window opens beside Beast Training or the Demon Trainer by itself (default off: the button opens it) |
+| `/aktr diag` | a report into the settings file, then `/reload`: what the client offers, what was read of Beast Training, the Demon Trainer, the pet and the stable, every error |
 
-`/akforeverbeasttraining` is the long spelling and `/aht` the old one. The window is dragged by its title and keeps its place.
+`/akforevertraining` is the long spelling and `/aht` the old one. The window is dragged by its title and keeps its place.
 
 ## How it stays out of Blizzard's way
 

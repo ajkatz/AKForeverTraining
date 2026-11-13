@@ -1,4 +1,4 @@
--- Diagnostics: '/abt diag' writes a report into the saved file - what the client offers (the trainer,
+-- Diagnostics: '/aktr diag' writes a report into the saved file - what the client offers (the trainer,
 -- pet, stable and spellbook APIs), what was read of Beast Training, the pet and the stable, what the
 -- data holds, every error. Nothing in it is a frame; every value is checked before it is copied so that a
 -- secret cannot poison the file.
@@ -70,6 +70,7 @@ function Diagnostics:Collect()
         client = self:Client(),
         data = ns.Lookup.Counts(),
         known = ns.Known:Describe(),
+        class = ns.Class:Describe(),
         window = ns.Window:Describe(),
         beastsLearned = db.beasts,
         errors = {},
@@ -86,7 +87,7 @@ function Diagnostics:Collect()
     return sanitize(report)
 end
 
--- A report asked for with '/abt diag' is kept; the one taken at logout goes beside it.
+-- A report asked for with '/aktr diag' is kept; the one taken at logout goes beside it.
 function Diagnostics:Save(asked)
     if not ns.db then
         return
