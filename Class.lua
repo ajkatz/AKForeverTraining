@@ -723,6 +723,106 @@ function Class.AddToTooltip(tooltip, data)
     end
 end
 
+-- A MACRO on an action button (#showtooltip) is its own kind of tooltip, not a spell one (the user,
+-- 2026-11-13: "i'm not seeing the 'rank 8 at xxxx' when the tooltip is on a macro #showtooltip").
+-- AKForeverTooltip met this first (2026-11-07) and found the way, ported here: the data's id is a small
+-- number - a macro index or an action slot - so every route offers a candidate spell and the first one the
+-- tooltip's own lines name wins:
+--   * the button's action (GetActionInfo: a "spell" subtype carries the spell's id, else the macro's index
+--     for GetMacroSpell);
+--   * the data's id as a macro index (GetMacroSpell), and as an action slot (GetActionInfo);
+--   * a line that is a spell's name (C_Spell.GetSpellInfo).
+-- When the lines say nothing readable, the first candidate stands. Every answer through the secret check.
+local function first(fn, ...)
+    local answer = type(fn) == "function" and ns.Readable(fn, ...)
+    return answer and answer[1], answer and answer[2], answer and answer[3]
+end
+
+local function spellOfSlot(slot)
+    local kind, actionID, subType = first(GetActionInfo, slot)
+    if kind == "macro" and type(actionID) == "number" then
+        if subType == "spell" then
+            return actionID
+        end
+        local spellID = first(GetMacroSpell, actionID)
+        return type(spellID) == "number" and spellID or nil
+    elseif kind == "spell" and type(actionID) == "number" then
+        return actionID
+    end
+    return nil
+end
+
+local function textsOf(lines)
+    local out = {}
+    for _, line in ipairs(type(lines) == "table" and lines or {}) do
+        if type(line) == "table" then
+            for _, t in ipairs({ line.leftText, line.rightText }) do
+                t = ns.ReadableString(t)
+                if t and t ~= "" then
+                    out[#out + 1] = t
+                end
+            end
+        end
+    end
+    return out
+end
+
+function Class.MacroSpell(tooltip, data)
+    local id = type(data) == "table" and data.id or nil
+    id = not ns.IsSecret(id) and type(id) == "number" and id or nil
+    local texts = textsOf(type(data) == "table" and data.lines or nil)
+    local candidates = {}
+    local function offer(spellID)
+        if type(spellID) == "number" then
+            candidates[#candidates + 1] = spellID
+        end
+    end
+    local owner = first(tooltip.GetOwner, tooltip)
+    local slot = type(owner) == "table" and rawget(owner, "action") or nil
+    if type(slot) ~= "number" and type(owner) == "table" and type(owner.GetAttribute) == "function" then
+        slot = tonumber((first(owner.GetAttribute, owner, "action")))
+    end
+    if type(slot) == "number" then
+        offer(spellOfSlot(slot))
+    end
+    if id then
+        offer((first(GetMacroSpell, id)))
+        offer(spellOfSlot(id))
+    end
+    local getInfo = C_Spell and C_Spell.GetSpellInfo
+    for _, t in ipairs(texts) do
+        local info = #t <= 40 and first(getInfo, t)
+        if type(info) == "table" and type(info.spellID) == "number" then
+            offer(info.spellID)
+            break
+        end
+    end
+    local getName = C_Spell and C_Spell.GetSpellName
+    for _, spellID in ipairs(candidates) do
+        local name = ns.ReadableString((first(getName, spellID)))
+        for _, t in ipairs(texts) do
+            if name and t == name then
+                return spellID
+            end
+        end
+    end
+    if #texts == 0 then
+        return candidates[1]
+    end
+    return nil
+end
+
+function Class.AddToMacroTooltip(tooltip, data)
+    if tooltip ~= GameTooltip or not ns:GetOption("tooltip") then
+        return
+    end
+    local spellID = Class.MacroSpell(tooltip, data)
+    if spellID then
+        Class.tipStats.macros = (Class.tipStats.macros or 0) + 1
+        Class.AddToTooltip(tooltip, { id = spellID })
+    end
+end
+
 local hooked = false
 local function hookTooltip()
     local kinds = Enum and Enum.TooltipDataType
@@ -732,6 +832,11 @@ local function hookTooltip()
     TooltipDataProcessor.AddTooltipPostCall(kinds.Spell, function(tooltip, data)
         ns.SafeCall(Class.AddToTooltip, tooltip, data)
     end)
+    if kinds.Macro ~= nil then
+        TooltipDataProcessor.AddTooltipPostCall(kinds.Macro, function(tooltip, data)
+            ns.SafeCall(Class.AddToMacroTooltip, tooltip, data)
+        end)
+    end
     hooked = true
 end
 

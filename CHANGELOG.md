@@ -4,6 +4,9 @@
 
 For **World of Warcraft: Forever** (1.60.1, Interface 16001).
 
+- **Macros too:** the "Rank 8 at level 40 (2g)" and lower-rank lines now show on a macro button's tooltip
+  (`#showtooltip`), not only on a spell's.
+
 Everything your character can be trained in, in the AKForeverRecipes look: a card per thing, green when
 you have it, gold when you can train it now, grey when it waits for a level; a card opens onto every rank.
 

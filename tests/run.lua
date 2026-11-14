@@ -711,6 +711,28 @@ scenario("a paladin's or warlock's class mount stands in for the riding trainer'
     check(not has(Mock.rows(), "Class mount") and not has(Mock.rows(), "Summon"), table.concat(Mock.rows(), "\n"))
 end)
 
+scenario("a macro's tooltip (#showtooltip) says it too - by the macro, by the button's slot, or by the spell's name in its lines", function()
+    local ns = start({ class = "WARRIOR", race = "Dwarf", faction = "Alliance", level = 30, playerSpells = { 6673, 5242, 772, 6546, 6547, 6548 } })
+    Mock.state.spells[6548] = { name = "Rend" }
+    Mock.state.spells[5242] = { name = "Battle Shout" }
+    -- the macro's index: GetMacroSpell names Rend
+    Mock.state.macros[3] = 6548
+    equal(Mock.macroTooltip(3, { "Rend", "Wounds the target ..." })[1], "Rank 5 at level 40 (2g 20s)")
+    -- a macro whose spell is not the one the lines speak of: nothing guessed
+    equal(Mock.macroTooltip(3, { "Battle Shout", "The warrior shouts ..." })[1], nil, "the lines do not confirm it")
+    -- the button's slot: a macro there, whose spell is Battle Shout
+    Mock.state.actions[61] = { "macro", 7, nil }
+    Mock.state.macros[7] = 5242
+    equal(Mock.macroTooltip(99, { "Battle Shout" }, { action = 61 })[1], "Rank 3 can be trained now (60s)", "by the button")
+    -- no lines to confirm with: the first route stands
+    equal(Mock.macroTooltip(3, {})[1], "Rank 5 at level 40 (2g 20s)")
+    -- off: nothing
+    Mock.slash("tooltip off")
+    equal(Mock.macroTooltip(3, { "Rend" })[1], nil, "turned off")
+    Mock.slash("tooltip on")
+    equal(ns.Class.tipStats.macros, 3)
+end)
+
 scenario("a spell's tooltip says when a higher rank can be trained, and at what level", function()
     local ns = start({ class = "WARRIOR", race = "Dwarf", faction = "Alliance", level = 30, playerSpells = { 6673, 5242, 772, 6546, 6547, 6548 } })
     -- Battle Shout 2 known, rank 3 is level 22: trainable now

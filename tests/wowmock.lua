@@ -270,12 +270,28 @@ function Mock.install(options)
         postCalls[kind] = postCalls[kind] or {}
         table.insert(postCalls[kind], fn)
     end })
-    G.Enum.TooltipDataType = { Item = 0, Spell = 1, Unit = 2 }
+    G.Enum.TooltipDataType = { Item = 0, Spell = 1, Unit = 2, Macro = 25 }
     global("GameTooltip", newWidget("GameTooltip", nil, nil))
+    GameTooltip.GetOwner = function(self) return self.__owner end
     function Mock.spellTooltip(id)
         GameTooltip.__lines = {}
         for _, fn in ipairs(postCalls[1] or {}) do
             fn(GameTooltip, { type = 1, id = id })
+        end
+        return GameTooltip.__lines
+    end
+    -- a macro button's tooltip (#showtooltip): data.id is the macro's index, the lines are the spell's;
+    -- state.macros[index] = spell id (GetMacroSpell), state.actions[slot] = { kind, id, subType } (GetActionInfo)
+    state.macros, state.actions = {}, {}
+    global("GetMacroSpell", function(index) return state.macros[index] end)
+    global("GetActionInfo", function(slot) local a = state.actions[slot]; if a then return a[1], a[2], a[3] end end)
+    function Mock.macroTooltip(index, texts, owner)
+        GameTooltip.__lines = {}
+        GameTooltip.__owner = owner
+        local lines = {}
+        for i, t in ipairs(texts or {}) do lines[i] = { leftText = t } end
+        for _, fn in ipairs(postCalls[25] or {}) do
+            fn(GameTooltip, { type = 25, id = index, lines = lines })
         end
         return GameTooltip.__lines
     end
