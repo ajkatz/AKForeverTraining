@@ -122,19 +122,73 @@ function Lookup.Rank(ability, rank)
     return nil
 end
 
--- the beasts that teach a rank, lowest level first; each { name, family, min, max, zone }
+local function lowestFirst(a, b)
+    if a.min ~= b.min then
+        return a.min < b.min
+    end
+    return a.name < b.name
+end
+
+-- the beasts that teach a rank, lowest level first; each { name, family, min, max, zone }. The data's
+-- beasts, and the ones a tame of yours showed to know it (db.beasts, account-wide): those say `learned`.
 function Lookup.Teachers(ability, rank)
-    local r = Lookup.Rank(ability, rank)
-    local list = {}
+    local r, a = Lookup.Rank(ability, rank)
+    local list, listed = {}, {}
     for _, entry in ipairs(r and r.beasts or {}) do
         list[#list + 1] = { name = entry[1], family = entry[2], min = entry[3], max = entry[4], zone = entry[5] }
+        listed[string.lower(entry[1])] = true
     end
-    table.sort(list, function(a, b)
-        if a.min ~= b.min then
-            return a.min < b.min
+    local taught = r and not r.trainer and ns.db and ns.db.beasts
+    for name, entry in pairs(type(taught) == "table" and taught or {}) do
+        local ranks = type(name) == "string" and type(entry) == "table" and type(entry.knows) == "table" and entry.knows[a.name]
+        if type(ranks) == "table" and ranks[rank] and not listed[string.lower(name)] then
+            local beast = Lookup.Beast(name)
+            local level = type(entry.level) == "number" and entry.level or nil
+            list[#list + 1] = {
+                name = name, family = (beast and beast.family) or (type(entry.family) == "string" and entry.family) or "?",
+                min = (beast and beast.min) or level or r.level, max = (beast and beast.max) or level or r.level,
+                zone = (beast and beast.zones) or (type(entry.zone) == "string" and entry.zone) or "", learned = true,
+            }
         end
-        return a.name < b.name
-    end)
+    end
+    table.sort(list, lowestFirst)
+    return list
+end
+
+-- For a rank nobody is known to teach: the beasts worth a try. A beast that knows an ability knows the rank
+-- of its own level - in the data of 2026-11-17, 6 teachers of 200 sit outside "the rank's level up to the
+-- next rank's", and about half of a family's beasts inside it teach the rank. So: the beasts of the
+-- ability's families whose lowest level is in that band and that are not known to teach another rank of
+-- it; lowest level first, each { name, family, min, max, zone }. Empty for a rank that has a teacher, for
+-- the pet trainer's ranks and for the abilities every family learns.
+function Lookup.Candidates(ability, rank)
+    local r, a = Lookup.Rank(ability, rank)
+    local list = {}
+    if not r or r.trainer or a.all or a.class == "WARLOCK" or #Lookup.Teachers(a, rank) > 0 then
+        return list
+    end
+    local upTo
+    for _, other in ipairs(a.ranks) do
+        if other.level > r.level and (not upTo or other.level < upTo) then
+            upTo = other.level
+        end
+    end
+    local families = {}
+    for _, family in ipairs(a.families) do
+        families[family] = true
+    end
+    for name, beast in pairs(Data.beasts) do
+        if families[beast.family] and beast.min >= r.level and (not upTo or beast.min < upTo) then
+            local other = false
+            for _, known in ipairs(beast.knows or {}) do
+                other = other or known[1] == a.name
+            end
+            if not other then
+                list[#list + 1] = { name = name, family = beast.family, min = beast.min, max = beast.max, zone = beast.zones or "" }
+            end
+        end
+    end
+    table.sort(list, lowestFirst)
     return list
 end
 

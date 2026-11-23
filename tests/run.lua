@@ -69,12 +69,12 @@ local TRAINING = {
 ------------------------------------------------------------------------
 Mock.realPrint("AKForeverTraining scenarios")
 
-scenario("the data: thirty abilities, ranks in order, every family named, every teacher of a known family", function()
+scenario("the data: thirty-two abilities, ranks in order, every family named, every teacher of a known family", function()
     local ns = start()
     local Data, Lookup = ns.Data, ns.Lookup
     local counts = Lookup.Counts()
-    equal(counts.abilities, 30); equal(counts.ranks, 145); check(counts.teaching >= 290, "teaching entries: " .. counts.teaching)
-    check(counts.beasts >= 465, "beasts: " .. counts.beasts); equal(counts.families, 19, "nineteen families: the seventeen with beasts, foxes and core hounds")
+    equal(counts.abilities, 32); equal(counts.ranks, 155); check(counts.teaching >= 480, "teaching entries: " .. counts.teaching)
+    check(counts.beasts >= 565, "beasts: " .. counts.beasts); equal(counts.families, 19, "nineteen families: the seventeen with beasts, foxes and core hounds")
     local families = {}
     for _, family in ipairs(Lookup.familyList) do
         families[family] = true
@@ -103,8 +103,11 @@ scenario("the data: thirty abilities, ranks in order, every family named, every 
     end
     -- the indexes
     local teachers = Lookup.Teachers("Bite", 1)
-    equal(teachers[1].name, "Ragged Scavenger", "the lowest-level teacher first"); equal(teachers[1].min, 2); equal(teachers[1].zone, "Tirisfal Glades")
-    equal(#teachers, 12)
+    equal(teachers[1].name, "Juvenile Vuldren", "the lowest-level teacher first"); equal(teachers[1].min, 1); equal(teachers[1].zone, "Zephras Isle")
+    check(#teachers >= 16, "Bite 1's teachers: " .. #teachers)
+    check(Lookup.Ability("Mine!") and Lookup.Ability("Sonic Blast"), "the two abilities new in the catalog of 2026-11-17")
+    equal(Lookup.Ability("mine").name, "Mine!", "by its key, the mark left out")
+    check(type(Lookup.Beast("Thicket Lurker").id) == "number", "a beast only the rank lists name carries its creature id too")
     equal(Lookup.Family("wolves"), "Wolf"); equal(Lookup.Family("Cat"), "Cat"); equal(Lookup.Family("birds of prey"), "Bird of Prey"); equal(Lookup.Family("gnome"), nil)
     equal(Lookup.Beast("ragged scavenger").family, "Wolf"); check(type(Lookup.Beast("Ragged Scavenger").id) == "number", "a creature id")
     equal(Lookup.BeastById(Lookup.Beast("Ragged Scavenger").id).name, "Ragged Scavenger")
@@ -128,7 +131,10 @@ scenario("before Beast Training has been read, every rank says so", function()
     Mock.slash("show pet")
     equal(ns.Window.tab, "pet")
     check(ns.Window.widgets.info:GetText():find("Open Beast Training once", 1, true), ns.Window.widgets.info:GetText())
-    check(has(Mock.rows(), "+ Bite") and has(Mock.rows(), "8 ranks - open Beast Training once"), "the abilities are listed with their rank counts: " .. table.concat(Mock.rows(), "\n"))
+    check(has(Mock.rows(), "+ Bite 1") and has(Mock.rows(), "+ Bite 8") and has(Mock.rows(), "Open Beast Training once"), "every rank is a card, and says so: " .. table.concat(Mock.rows(), "\n"))
+    check(has(Mock.rows(), "- What to tame next  every family | 0 ranks"), "the tame-next card, with nothing to say yet: " .. table.concat(Mock.rows(), "\n"))
+    check(has(Mock.rows(), "32 abilities are not checked yet: open Beast Training with a pet of each family out"), table.concat(Mock.rows(), "\n"))
+    check(not has(Mock.rows(), "can learn") and not has(Mock.rows(), "Other families"), "no pet at your side: one list")
 end)
 
 scenario("Beast Training read: the ranks it lists are what you have learned - kept, with the points; it lists only the family at your side", function()
@@ -167,28 +173,71 @@ scenario("Beast Training read: the ranks it lists are what you have learned - ke
     Mock.pet({ name = "Zappy", level = 30, family = "Wind Serpent", spells = {} })
     Mock.trainer({ { name = "Lightning Breath", sub = "Rank 3", type = "available", cost = 10, level = 24 }, { name = "Growl", sub = "Rank 1", type = "used", cost = 0, level = 1 } })
     equal(Known:Status("Lightning Breath", 3), "known"); equal(Known:Status("Lightning Breath", 4), "missing", "the family seen now: not learned, and a beast teaches it")
-    equal(Known:Status("Lightning Breath", 6), "nobody", "nobody known to teach rank 6")
+    equal(Known:Status("Lightning Breath", 6), "missing", "the top rank has its beasts since the catalog of 2026-11-17")
+    equal(Known:Status("Lightning Breath", 1), "nobody", "no beast is recorded for rank 1")
     Mock.leaveTrainer()
     Mock.pet({ name = "Legs", level = 20, family = "Spider", spells = {} })
     Mock.trainer({ { name = "Growl", sub = "Rank 1", type = "used", cost = 0, level = 1 } })
-    equal(Known:Status("Web", 1), "nobody", "a spider's list seen, Web not in it, no beast known to teach it")
+    equal(Known:Status("Web", 1), "missing", "a spider's list seen, Web not in it: beasts teach it")
+    equal(Known:Status("Web", 4), "nobody", "and no beast is recorded for Web 4")
     Mock.leaveTrainer()
     Mock.pet({ name = "Raptor", level = 30, family = "Raptor", spells = {} })
     -- the window colours the ranks
     Mock.slash("show pet")
     ns.Window:SetFilter("all")
-    check(has(Mock.rows(), "+ Bite") and has(Mock.rows(), "Rank 4 of 8 known"), table.concat(Mock.rows(), "\n"))
-    check(has(Mock.rows(), "Next: Rank 5 at pet level 32 - "), "the next rank, its pet level and points: " .. table.concat(Mock.rows(), "\n"))
-    check(Mock.rows()[Mock.rowIndex("+ Bite")]:find("32 pet level", 1, true), "the next rank's pet level at the card's right: " .. Mock.rows()[Mock.rowIndex("+ Bite")])
-    check(has(Mock.rows(), "+ Growl") and has(Mock.rows(), "Rank 3 of 7 known"), "Growl 3 learned: the highest rank had")
-    check(has(Mock.rows(), "+ Web") and has(Mock.rows(), "Not learned - 5 ranks"))
-    -- sorted by the level of the next rank, as the spells are
-    local cards = ns.Window.cards
-    for i = 2, #cards do
-        local a, b = tonumber(cards[i - 1].skill) or 0, tonumber(cards[i].skill) or 0
-        check(cards[i - 1].done or cards[i].done or a <= b, "in level order: " .. cards[i - 1].text .. " " .. a .. " before " .. cards[i].text .. " " .. b)
+    local function cardText(title)
+        local at = Mock.rowIndex("+ " .. title .. " ")
+        check(at, "a card " .. title .. ": " .. table.concat(Mock.rows(), "\n"))
+        return Mock.rows()[at] .. " / " .. Mock.rows()[at + 1] .. " / " .. Mock.rows()[at + 2]
     end
-    check(has(Mock.rows(), "+ Prowl") and has(Mock.rows(), "not seen yet, 3 ranks"), "a cat's ability, no cat's list seen: " .. table.concat(Mock.rows(), "\n"))
+    -- one card per rank: Bite 4 is yours, Bite 5 waits for level 32
+    check(cardText("Bite 4"):find("24 level", 1, true) and cardText("Bite 4"):find("/     Known /", 1, true), cardText("Bite 4"))
+    check(cardText("Bite 5"):find("32 level", 1, true), "the rank's level at the card's right: " .. cardText("Bite 5"))
+    -- measured against the hunter's level, as a grimoire is, not the pet's (a level-30 raptor, the hunter below 32)
+    equal(Mock.state.units.player.level < 32, true)
+    check(cardText("Bite 5"):find("13 TP  (you are " .. Mock.state.units.player.level .. ")", 1, true), "the later rank says your level: " .. cardText("Bite 5"))
+    check(cardText("Bite 5"):find("Not learned - ", 1, true), "and the handiest beast that teaches it: " .. cardText("Bite 5"))
+    check(not has(Mock.rows(), "your pet is"))
+    local function stateOf(title)
+        for _, card in ipairs(ns.Window.cards) do
+            if card.text == title then return card.state end
+        end
+    end
+    equal(stateOf("Bite 4"), "known"); equal(stateOf("Bite 5"), "later"); equal(stateOf("Claw 2"), "now")
+    -- a pet above the hunter changes nothing: rank 5 (32) is still later for a level-30 hunter
+    Mock.pet({ name = "Raptor", level = 40, family = "Raptor", spells = {} })
+    Mock.slash("show pet")
+    check(cardText("Bite 5"):find("13 TP  (you are 30)", 1, true), "your level, not the pet's 40: " .. cardText("Bite 5"))
+    equal(stateOf("Bite 5"), "later")
+    Mock.pet({ name = "Raptor", level = 30, family = "Raptor", spells = {} })
+    Mock.slash("show pet")
+    -- Growl 3 learned, Growl 2 never: rank 3 covers it - said under All, not listed as missing
+    check(cardText("Growl 2"):find("Not learned - Rank 3, which you know, covers it", 1, true), cardText("Growl 2"))
+    equal(stateOf("Growl 2"), "plain")
+    check(cardText("Growl 4"):find("The pet trainer teaches it", 1, true), cardText("Growl 4"))
+    check(cardText("Web 1"):find("Not learned - tame: ", 1, true), "a spider's list was read, Web not in it: " .. cardText("Web 1"))
+    check(cardText("Web 4"):find("No beast recorded yet - worth a try: Rekk'tilac  48, Searing Gorge  (+6 more)", 1, true), "no beast recorded: the spiders of that level: " .. cardText("Web 4"))
+    check(cardText("Prowl 1"):find("not seen yet (Cat)", 1, true), "a cat's ability, no cat's list seen: " .. cardText("Prowl 1"))
+    -- the pet's own abilities first, every other family's under its own heading; each part in level order
+    local own, others, bite, howl = Mock.rowIndex("Your Raptor can learn"), Mock.rowIndex("Other families - "), Mock.rowIndex("+ Bite 1 "), Mock.rowIndex("+ Furious Howl 1 ")
+    check(own and others and bite and howl and own < bite and bite < others and others < howl, "a raptor bites, a raptor does not howl: " .. tostring(own) .. " " .. tostring(bite) .. " " .. tostring(others) .. " " .. tostring(howl))
+    check(Mock.rows()[others]:find("your Raptor cannot learn", 1, true), Mock.rows()[others])
+    local cards, parts, previous = ns.Window.cards, 0, nil
+    for _, card in ipairs(cards) do
+        if card.note then
+            parts, previous = parts + 1, nil
+        elseif card.rank then
+            check(not previous or tonumber(previous.skill) <= tonumber(card.skill), "in level order: " .. tostring(previous and previous.text) .. " before " .. card.text)
+            previous = card
+        end
+    end
+    equal(parts, 2, "two headings")
+    ns.Window:SetFilter("missing")
+    check(not has(Mock.rows(), "+ Growl 2 ") and not has(Mock.rows(), "+ Bite 4 ") and has(Mock.rows(), "+ Bite 5 "), "Missing: what is neither yours nor covered")
+    ns.Window:SetFilter("known")
+    check(has(Mock.rows(), "+ Bite 4 ") and not has(Mock.rows(), "+ Bite 5 ") and not has(Mock.rows(), "+ Growl 2 "), "Known: the ranks you have")
+    check(not has(Mock.rows(), "What to tame next"), "nothing to tame among what you know")
+    ns.Window:SetFilter("all")
     check(ns.Window.widgets.info:GetText():find("18", 1, true) and ns.Window.widgets.info:GetText():find("Beast Training read", 1, true), ns.Window.widgets.info:GetText())
     -- and the learned ranks are the character's, kept in the saved file
     local db = AKForeverTrainingDB
@@ -272,56 +321,85 @@ scenario("the window: abilities open onto ranks, ranks onto beasts, with icons a
     Mock.slash("show pet")
     local Window = ns.Window
     Window:SetFilter("all")
-    local bite = Mock.rowIndex("+ Bite")
-    check(bite, "a Bite card")
+    local bite = Mock.rowIndex("+ Bite 4 ")
+    check(bite, "a Bite 4 card: " .. table.concat(Mock.rows(), "\n"))
     local biteCard
     for _, card in ipairs(Window.cards) do
-        if card.text == "Bite" then biteCard = card end
+        if card.text == "Bite 4" then biteCard = card end
     end
     equal(biteCard.icon, "Interface\\Icons\\ability_racial_cannibalize", "the ability's icon leads the card")
     check(Mock.rawRows()[bite]:find("Ability_Hunter_Pet_Wolf:14:14", 1, true) and Mock.rawRows()[bite]:find("Ability_Hunter_Pet_Bear:14:14", 1, true), "its families as icons: " .. Mock.rawRows()[bite])
-    check(Mock.rows()[bite]:find("pet level", 1, true), "the next rank's pet level at the card's right: " .. Mock.rows()[bite])
+    check(Mock.rows()[bite]:find("24 level", 1, true) and not Mock.rows()[bite]:find("pet level", 1, true), "the rank's level at the card's right: " .. Mock.rows()[bite])
+    check(Mock.rows()[bite + 2]:find("31 to 37 damage - 10 TP", 1, true), "what the rank does and costs: " .. Mock.rows()[bite + 2])
     check(ns.Window.widgets.info:GetText():find("Ability_Hunter_Pet_Raptor", 1, true), "the pet's family icon in the header")
-    local card = Mock.cardFor("Bite")
+    equal(has(Mock.rows(), "+ Shell Shield "), true, "an ability of one rank goes by its name alone: " .. table.concat(Mock.rows(), "\n"))
+    equal(has(Mock.rows(), "+ Shell Shield 1"), false)
+    local card = Mock.cardFor("Bite 4")
     card:Enter()
     local tip = AKForeverTrainingTooltip
     check(tip and tip:IsShown(), "a tooltip on hover")
     equal(tip.__owner, card); check(tip.__lines[1] == "Bite" and tip.__lines[2] == "Bite the enemy, causing damage.", table.concat(tip.__lines or {}, " / "))
-    check(tip.__lines[3]:find("^Rank 4: "), "the next rank's own words: " .. tostring(tip.__lines[3]))
+    check(tip.__lines[3]:find("^Rank 4: "), "the rank's own words: " .. tostring(tip.__lines[3]))
+    equal(tip.__lines[4], "Rank 4 at level 24 - 10 TP")
     card:Leave()
     equal(tip:IsShown(), false, "and gone with the mouse")
     Mock.clickRow(bite)
-    check(has(Mock.rows(), "- Bite") and has(Mock.rows(), "Rank 1  pet level 1") and has(Mock.rows(), "Rank 8  pet level"), "Bite opened onto its ranks: " .. table.concat(Mock.rows(), "\n"))
+    -- a rank's card opens onto that rank and the beasts that teach it
+    check(has(Mock.rows(), "- Bite 4") and has(Mock.rows(), "Rank 4  level 24"), "Bite 4 opened: " .. table.concat(Mock.rows(), "\n"))
+    check(not has(Mock.rows(), "Rank 3  level") and not has(Mock.rows(), "Rank 5  level"), "and no other rank: " .. table.concat(Mock.rows(), "\n"))
     check(has(Mock.rows(), "Bite the enemy, causing damage."), "the ability's own words")
     check(has(Mock.rows(), "Learned by: Bat, Bear"), "and its families in words")
-    check(has(Mock.rows(), "Rank 4  pet level 24  -  31 to 37 damage | 10 TP"), "a rank says what it does and what it costs: " .. table.concat(Mock.rows(), "\n"))
-    check(has(Mock.rows(), "Rank 1  pet level 1  -  7 to 9 damage | known"))
-    check(has(Mock.rows(), "Black Ravager"), "a rank you lack names its teachers: " .. table.concat(Mock.rows(), "\n"))
-    check(has(Mock.rows(), "Duskwood") and has(Mock.rows(), "(Wolf)"))
-    check(Mock.rawRows()[Mock.rowIndex("Black Ravager")]:find("Ability_Hunter_Pet_Wolf", 1, true), "a teacher leads with its family's icon")
+    check(has(Mock.rows(), "Rank 4  level 24  -  31 to 37 damage | 10 TP"), "the rank says what it does and what it costs: " .. table.concat(Mock.rows(), "\n"))
+    check(not has(Mock.rows(), "Your pet is level"), "a level-30 pet can be taught a level-24 rank: nothing to say")
+    check(has(Mock.rows(), "Ghostpaw Alpha"), "a rank you lack names its teachers: " .. table.concat(Mock.rows(), "\n"))
+    check(has(Mock.rows(), "Ashenvale") and has(Mock.rows(), "(Wolf)"))
+    check(Mock.rawRows()[Mock.rowIndex("Ghostpaw Alpha")]:find("Ability_Hunter_Pet_Wolf", 1, true), "a teacher leads with its family's icon")
+    local opened = Mock.rowIndex("- Bite 4")
+    for row = opened, opened + 12 do
+        check(not (Mock.rows()[row] or ""):find("(Dungeon)", 1, true), "a dungeon's beasts come after the world's - not among the six: " .. tostring(Mock.rows()[row]))
+    end
+    check(not has(Mock.rows(), "- in this zone"), "nobody teaches Bite 4 in Mulgore")
     check(Window.Effect(ns.Lookup.Ability("Great Stamina"), 2):find("^increased by %d+$"), "a bare number takes the words before it: " .. Window.Effect(ns.Lookup.Ability("Great Stamina"), 2))
     equal(Window.Effect(ns.Lookup.Ability("Growl"), 2), "", "no numbers, nothing to say")
     equal(Window.Effect(ns.Lookup.Ability("Shell Shield"), 1) ~= "", true, "one rank: its text")
-    check(has(Mock.rows(), "more - the Beasts tab finds them"), "a long list of teachers is cut to the nearest six: " .. table.concat(Mock.rows(), "\n"))
-    check(has(Mock.rows(), "No beast is known to teach it yet"), "Bite 8: nobody known, and it costs points - so not 'comes with the family'")
+    check(has(Mock.rows(), "more - the Beasts tab finds them"), "a long list of teachers is cut to the handiest six: " .. table.concat(Mock.rows(), "\n"))
+    -- the beasts of the zone you stand in come first, and say so
+    Mock.state.zone = "Duskwood"
+    Window:Render()
+    local first = Mock.rowIndex("- Bite 4") + 4
+    check(Mock.rows()[first]:find("Duskwood", 1, true) and Mock.rows()[first]:find("- in this zone", 1, true), "the first teacher is one of Duskwood's: " .. Mock.rows()[first])
+    Mock.state.zone = "Mulgore"
+    -- a pet below the rank's level: the card says when it can be taught
+    Mock.pet({ name = "Raptor", level = 20, family = "Raptor", spells = {} })
+    Window:Render()
+    check(has(Mock.rows(), "Your pet is level 20: it can be taught this at level 24."), table.concat(Mock.rows(), "\n"))
+    Mock.pet({ name = "Raptor", level = 30, family = "Raptor", spells = {} })
+    Window:Render()
     -- the trainer's rank, and one nobody teaches
-    Mock.clickRow(Mock.rowIndex("- Bite")) -- closes it
-    check(not has(Mock.rows(), "Black Ravager"), "closed again")
-    Mock.clickRow(Mock.rowIndex("+ Growl"))
-    check(has(Mock.rows(), "The pet trainer teaches it"))
-    Mock.clickRow(Mock.rowIndex("- Growl"))
-    Mock.clickRow(Mock.rowIndex("+ Web"))
+    Mock.clickRow(Mock.rowIndex("- Bite 4")) -- closes it
+    check(not has(Mock.rows(), "(Wolf)  - above your level") and Mock.rowIndex("+ Bite 4 "), "closed again")
+    Mock.clickRow(Mock.rowIndex("+ Growl 4 "))
+    check(has(Mock.rows(), "The pet trainer teaches it."))
+    Mock.clickRow(Mock.rowIndex("- Growl 4"))
+    Mock.clickRow(Mock.rowIndex("+ Web 4 "))
     check(has(Mock.rows(), "    not seen yet (Spider)"), "no spider's list has been read: " .. table.concat(Mock.rows(), "\n"))
     check(has(Mock.rows(), "Beast Training lists only what the pet at your side can learn: open it with a Spider out"), table.concat(Mock.rows(), "\n"))
-    check(has(Mock.rows(), "No beast is known to teach it - it may come with the family"), "and nobody is known to teach it")
-    -- the filter: Known lists only what is complete, Missing what is not
+    check(has(Mock.rows(), "No beast is recorded for it yet. Worth a try - its family, at this rank's level:"), "and no beast is recorded for it: " .. table.concat(Mock.rows(), "\n"))
+    check(has(Mock.rows(), "Rekk'tilac  48, Searing Gorge  (Spider)  - above your level"), "the spiders of that level, the nearest first")
+    check(has(Mock.rows(), "and 1 more") and has(Mock.rows(), "A beast you tame that knows it is remembered here"), table.concat(Mock.rows(), "\n"))
+    check(not has(Mock.rows(), "nobody known to teach it"), "said once")
+    check(not has(Mock.rows(), "Cave Creeper"), "six of the seven spiders, the dungeon's one left to the count")
+    Mock.clickRow(Mock.rowIndex("- Web 4"))
+    -- the filter: Known lists the ranks you have, Missing the ones you lack
     Window:SetFilter("known")
-    check(not has(Mock.rows(), "+ Bite"), "Bite is not complete")
+    check(has(Mock.rows(), "+ Bite 3 ") and not has(Mock.rows(), "+ Bite 4 "), "Bite 3 is yours, Bite 4 is not")
     Window:SetFilter("missing")
-    check(has(Mock.rows(), "+ Bite"))
-    -- the search box narrows the cards
+    check(has(Mock.rows(), "+ Bite 4 ") and not has(Mock.rows(), "+ Bite 3 "))
+    -- the search box narrows the cards - by the ability, by the rank - and puts the tame-next card away
     Window.widgets.search:SetText("howl")
-    check(has(Mock.rows(), "+ Furious Howl") and not has(Mock.rows(), "+ Bite"), table.concat(Mock.rows(), "\n"))
+    check(has(Mock.rows(), "+ Furious Howl 1 ") and not has(Mock.rows(), "+ Bite") and not has(Mock.rows(), "What to tame next"), table.concat(Mock.rows(), "\n"))
+    Window.widgets.search:SetText("bite 4")
+    check(has(Mock.rows(), "+ Bite 4 ") and not has(Mock.rows(), "+ Bite 5 "), table.concat(Mock.rows(), "\n"))
     -- the Beasts tab: a beast typed
     Window:SetTab("beasts")
     equal(Window.query, "", "a new tab starts with an empty box")
@@ -370,6 +448,216 @@ scenario("the window: abilities open onto ranks, ranks onto beasts, with icons a
     equal(Window.window:IsShown(), false)
     Mock.slash("show beasts")
     equal(Window.tab, "beasts"); check(Window.window:IsShown())
+end)
+
+scenario("what to tame next: for the pet at your side, the best rank your level allows that you lack, the handiest beasts first; the trainer's ranks and the later ones apart", function()
+    local ns = start()
+    local Window, Known = ns.Window, ns.Known
+    local function find(list, name)
+        for _, item in ipairs(list) do
+            if item.ability.name == name then return item end
+        end
+        return nil
+    end
+    -- Beast Training never read: what you know is not known, so nothing is proposed
+    local plan = Window:TameNext()
+    equal(plan.family, nil); equal(#plan.wanted, 0); equal(#plan.trainer, 0); equal(plan.unseen, 32, "every ability unchecked")
+    -- a level 30 hunter with a raptor: Bite 1-3, Growl 1 and 3, Claw 1, Great Stamina 2
+    Mock.pet({ name = "Raptor", level = 30, family = "Raptor", spells = {} })
+    Mock.trainer(TRAINING, { total = 21, used = 5 })
+    Mock.leaveTrainer()
+    plan = Window:TameNext()
+    equal(plan.family, "Raptor"); equal(plan.unseen, 0)
+    local bite = find(plan.wanted, "Bite")
+    equal(bite.rank.rank, 4, "Bite 3 known, level 30: rank 4 (level 24), not rank 5 (32)")
+    equal(bite.status, "missing"); check(#bite.teachers >= 6, "its teachers: " .. #bite.teachers)
+    local above, order = false, {}
+    for _, beast in ipairs(bite.teachers) do
+        check(not (above and not beast.above), "a beast you can tame comes before one above your level: " .. beast.name)
+        above = above or beast.above
+        equal(beast.above, beast.min > 30, beast.name)
+        order[#order + 1] = beast.name .. " " .. beast.min .. "-" .. beast.max
+    end
+    local closest = bite.teachers[1]
+    for _, beast in ipairs(bite.teachers) do
+        check(beast.above or (30 - closest.max) <= math.max(0, 30 - beast.max), "the nearest to your level first: " .. table.concat(order, ", "))
+    end
+    equal(find(plan.wanted, "Claw").rank.rank, 4, "Claw 1 learned: ranks 2 and 3 are passed over for the best the level allows")
+    equal(find(plan.wanted, "Furious Howl"), nil, "a raptor does not howl")
+    equal(find(plan.wanted, "Growl"), nil, "the pet trainer's ranks are not tamed for")
+    equal(find(plan.trainer, "Growl").rank.rank, 4); equal(find(plan.trainer, "Great Stamina").rank.rank, 5)
+    equal(find(plan.later, "Bite").rank.rank, 5, "the first rank above your level"); equal(find(plan.later, "Bite").rank.level, 32)
+    local rend = find(plan.wanted, "Savage Rend")
+    equal(rend.rank.rank, 2, "the raptor's own ability, taught by raptors since the catalog of 2026-11-17")
+    local at = {}
+    for index, beast in ipairs(rend.teachers) do
+        at[beast.name] = index
+    end
+    check(at["Thicket Lurker"] > at["Highland Scytheclaw"], "a dungeon's beast (27) comes after the world's, nearer your level or not (25-26)")
+    equal(#plan.open, 0, "every rank a raptor can have at 30 has a beast")
+    for _, item in ipairs(plan.wanted) do
+        equal(item.above, false, item.ability.name .. ": a beast of your level teaches it")
+    end
+    -- at 24, every beast that teaches Claw 4 is above you: it goes last, and says so
+    Mock.state.units.player.level = 24
+    local early = Window:TameNext().wanted
+    equal(early[#early].ability.name, "Claw", "what no beast of your level teaches goes last"); equal(early[#early].above, true); equal(early[1].above, false)
+    Mock.state.units.player.level = 30
+    -- standing in Duskwood, where Bite 4 is taught: that one first, its Duskwood beasts first
+    Mock.state.zone = "Duskwood"
+    plan = Window:TameNext()
+    equal(plan.wanted[1].ability.name, "Bite"); equal(plan.wanted[1].here, true)
+    equal(plan.wanted[1].teachers[1].here, true); equal(plan.wanted[1].teachers[1].zone, "Duskwood")
+    Mock.state.zone = "Mulgore"
+    equal(Window:TameNext().wanted[1].here, false)
+    -- the card on the Pet tab
+    Mock.slash("show pet")
+    local rows = Mock.rows()
+    equal(Mock.rowIndex("- What to tame next  for your Raptor | 5 ranks"), 1, "the first card, open: " .. tostring(rows[1]))
+    check(has(rows, "Bite 4  level 24  -  31 to 37 damage | 10 TP"), table.concat(rows, "\n"))
+    check(has(rows, "        and 12 more"), "three beasts a rank, the rest counted: " .. table.concat(rows, "\n"))
+    check(has(rows, "The pet trainer teaches: ") and has(rows, "Growl 4 (free)") and has(rows, "Great Stamina 5 (50 TP)"), table.concat(rows, "\n"))
+    check(has(rows, "Later: Bite 5 at 32"), table.concat(rows, "\n"))
+    check(not has(rows, "not checked yet"))
+    Mock.clickRow(1)
+    rows = Mock.rows()
+    check(has(rows, "+ What to tame next") and has(rows, "5 ranks to pick up at your level") and has(rows, "First: "), "closed: the count and the first: " .. table.concat(rows, "\n", 1, 4))
+    equal(Window.openTame, false)
+    Mock.clickRow(1)
+    equal(Window.openTame, true)
+    -- the pet already carries a rank you have not learned: nothing to tame, fight beside it
+    Mock.pet({ name = "Raptor", level = 30, family = "Raptor", spells = { { name = "Claw", sub = "Rank 4", id = 16830 } } })
+    equal(Known:Status("Claw", 4), "pet")
+    local claw = find(Window:TameNext().wanted, "Claw")
+    equal(claw.status, "pet"); equal(#claw.teachers, 0)
+    Window:Render()
+    check(has(Mock.rows(), "Your pet has it - fight beside it until you learn it."), table.concat(Mock.rows(), "\n", 1, 12))
+    -- Bite 4 learned: at 30 there is no Bite left to tame; at 32 it is Bite 5
+    Mock.trainer({ { name = "Bite", sub = "Rank 4", type = "available", cost = 10, level = 24 } })
+    Mock.leaveTrainer()
+    plan = Window:TameNext()
+    equal(find(plan.wanted, "Bite"), nil); equal(find(plan.later, "Bite").rank.rank, 5)
+    Mock.state.units.player.level = 32
+    plan = Window:TameNext()
+    equal(find(plan.wanted, "Bite").rank.rank, 5); equal(find(plan.later, "Bite").rank.rank, 6)
+    -- at 20, Growl 3 is the best the level allows and it is yours: Growl 2, never learned, is not proposed
+    Mock.state.units.player.level = 20
+    plan = Window:TameNext()
+    equal(find(plan.trainer, "Growl"), nil, "a rank below one you know is behind you"); equal(find(plan.later, "Growl").rank.rank, 4)
+    -- a level that cannot be read: every rank counts as within reach, nothing breaks
+    Mock.state.units.player.level = Mock.SECRET
+    plan = Window:TameNext()
+    check(find(plan.wanted, "Bite").rank.rank >= 5, "the highest rank a beast teaches")
+    equal(#plan.later, 0)
+    Window:Render()
+    check(has(Mock.rows(), "- What to tame next"))
+    Mock.state.units.player.level = 30
+    -- no pet at your side: every family, and the ones whose Beast Training was never read are counted, not guessed
+    Mock.pet(nil)
+    plan = Window:TameNext()
+    equal(plan.family, nil); check(plan.unseen > 0, "cats, wolves ...: unchecked")
+    equal(find(plan.wanted, "Prowl"), nil, "a cat's Prowl: unchecked, so not proposed")
+    check(find(plan.wanted, "Dash"), "what the raptor's reading covered still counts")
+    Window:Render()
+    check(has(Mock.rows(), "- What to tame next  every family") and has(Mock.rows(), "not checked yet: open Beast Training with a pet of each family out"), table.concat(Mock.rows(), "\n", 1, 30))
+    check(not has(Mock.rows(), "can learn") and not has(Mock.rows(), "Other families"), "no pet: one list")
+end)
+
+scenario("a rank no beast is recorded for: the beasts of its family at that rank's level are worth a try; a tame of yours that knew it is its teacher from then on", function()
+    local ns = start()
+    local Lookup, Known, Window = ns.Lookup, ns.Known, ns.Window
+    local function names(list)
+        local out = {}
+        for _, beast in ipairs(list) do
+            out[#out + 1] = beast.name
+        end
+        return table.concat(out, ", ")
+    end
+    -- Swipe 3 (level 36, rank 4 at 48): no beast recorded; the bears whose lowest level is 36 to 47
+    equal(#Lookup.Teachers("Swipe", 3), 0)
+    local tries = Lookup.Candidates("Swipe", 3)
+    equal(names(tries), "Ironfur Bear, Old Grizzlegut, Grizzled Ironfur Bear, Angerclaw Bear", "lowest level first")
+    equal(tries[1].family, "Bear"); equal(tries[1].min, 41); equal(tries[1].max, 42); equal(tries[1].zone, "Feralas")
+    -- the band is the rank's own: a bear of 48 belongs to rank 4, and one that teaches another rank is not a guess
+    local four = names(Lookup.Candidates("Swipe", 4))
+    check(four:find("Ironfur Patriarch", 1, true) and not four:find("Angerclaw Bear", 1, true), "rank 4's band starts at 48: " .. four)
+    check(not four:find("Ursius", 1, true), "Ursius teaches Swipe 5: not a guess for rank 4: " .. four)
+    -- nothing to guess for a rank that has a teacher, the pet trainer's, every family's, an unknown one, a demon's
+    equal(#Lookup.Candidates("Swipe", 2), 0, "beasts teach it"); equal(#Lookup.Candidates("Growl", 4), 0, "the pet trainer's")
+    equal(#Lookup.Candidates("Cower", 1), 0); equal(#Lookup.Candidates("Nope", 1), 0); equal(#Lookup.Candidates("Swipe", 9), 0)
+    equal(#Lookup.Candidates("Firebolt", 2), 0, "a demon's rank comes from a grimoire")
+    equal(#Lookup.Candidates("Lightning Breath", 1), 0, "no wind serpent is that low: nothing to try")
+    -- a level 45 hunter with a bear, Beast Training read
+    Mock.state.units.player.level = 45
+    Mock.pet({ name = "Growly", level = 45, family = "Bear", spells = {} })
+    Mock.trainer({ { name = "Growl", sub = "Rank 1", type = "used", cost = 0, level = 1 } })
+    Mock.leaveTrainer()
+    equal(Known:Status("Swipe", 3), "nobody"); equal(Known:Status("Swipe", 2), "missing")
+    local plan = Window:TameNext()
+    local swipe, open
+    for _, item in ipairs(plan.wanted) do
+        if item.ability.name == "Swipe" then swipe = item end
+    end
+    for _, item in ipairs(plan.open) do
+        if item.ability.name == "Swipe" then open = item end
+    end
+    equal(swipe.rank.rank, 2, "the best rank a beast is recorded for")
+    equal(open.rank.rank, 3, "and above it, the rank your level allows that no beast is recorded for")
+    equal(open.tries[1].name, "Grizzled Ironfur Bear", "the handiest of the bears worth a try: 44-45 at 45"); equal(open.tries[#open.tries].above, true, "the one above your level last")
+    Mock.slash("show pet")
+    Window:SetFilter("all")
+    check(has(Mock.rows(), "No beast recorded yet: ") and has(Mock.rows(), "Swipe 3 (worth a try: Grizzled Ironfur Bear  44-45, Feralas)"), "the tame card names it: " .. table.concat(Mock.rows(), "\n", 1, 40))
+    local card = Mock.rowIndex("+ Swipe 3 ")
+    check(Mock.rows()[card + 1]:find("No beast recorded yet - worth a try: Grizzled Ironfur Bear  44-45, Feralas  (+3 more)", 1, true), Mock.rows()[card + 1])
+    Mock.clickRow(card)
+    check(has(Mock.rows(), "No beast is recorded for it yet. Worth a try - its family, at this rank's level:"), table.concat(Mock.rows(), "\n"))
+    check(has(Mock.rows(), "Angerclaw Bear  47-48, Felwood  (Bear)  - above your level"), table.concat(Mock.rows(), "\n"))
+    check(not has(Mock.rows(), "nobody known to teach it"), "it is said once, with the beasts to try")
+    -- Swipe 5 (level 60): its one teacher is listed, nothing guessed; Pinch 4: no crab of that level is known
+    equal(names(Lookup.Teachers("Swipe", 5)), "Ursius")
+    equal(#Lookup.Candidates("Pinch", 4), 0)
+    Mock.clickRow(Mock.rowIndex("+ Pinch 4 "))
+    check(has(Mock.rows(), "No beast is recorded for it yet, and no beast of its family is known at that level."), table.concat(Mock.rows(), "\n"))
+    -- a tame of yours knew Swipe 3 (what Known writes to db.beasts): the beast teaches it from then on
+    AKForeverTrainingDB.beasts["Ironfur Bear"] = { family = "Bear", level = 41, listed = true, knows = { Swipe = { [3] = true } } }
+    AKForeverTrainingDB.beasts["Zephras Mauler"] = { family = "Bear", level = 38, zone = "Zephras Isle", knows = { Swipe = { [3] = true } } }
+    AKForeverTrainingDB.beasts["Elder Gray Bear"] = { family = "Bear", level = 25, listed = true, knows = { Swipe = { [2] = true } } }
+    local teachers = Lookup.Teachers("Swipe", 3)
+    equal(names(teachers), "Zephras Mauler, Ironfur Bear", "lowest level first")
+    equal(teachers[1].learned, true); equal(teachers[1].min, 38); equal(teachers[1].max, 38); equal(teachers[1].zone, "Zephras Isle"); equal(teachers[1].family, "Bear")
+    equal(teachers[2].min, 41); equal(teachers[2].max, 42); equal(teachers[2].zone, "Feralas", "a beast the table has keeps the table's levels and zone")
+    equal(#Lookup.Teachers("Swipe", 2), 2, "a beast the data lists already is not listed twice")
+    equal(#Lookup.Candidates("Swipe", 3), 0, "a teacher is known now: nothing to guess")
+    equal(Known:Status("Swipe", 3), "missing")
+    plan = Window:TameNext()
+    for _, item in ipairs(plan.wanted) do
+        if item.ability.name == "Swipe" then swipe = item end
+    end
+    equal(swipe.rank.rank, 3); equal(swipe.teachers[1].name, "Ironfur Bear")
+    for _, item in ipairs(plan.open) do
+        check(item.ability.name ~= "Swipe", "no longer an open rank")
+    end
+    Window:Render()
+    check(has(Mock.rows(), "Ironfur Bear  41-42, Feralas  (Bear)  - a tame of yours showed it"), table.concat(Mock.rows(), "\n"))
+    -- what the saved table holds is read with care: a broken entry is passed over
+    AKForeverTrainingDB.beasts["Broken"] = "nonsense"
+    AKForeverTrainingDB.beasts["Half"] = { knows = { Swipe = "x" } }
+    equal(#Lookup.Teachers("Swipe", 3), 2)
+    -- an owl at 35: Mine! 2 has no beast, Mine! 3 (level 30) has one - rank 3 is proposed, and the rank below it is not called open
+    Mock.state.units.player.level = 35
+    Mock.pet({ name = "Hooty", level = 35, family = "Bird of Prey", spells = {} })
+    Mock.trainer({ { name = "Growl", sub = "Rank 1", type = "used", cost = 0, level = 1 } })
+    Mock.leaveTrainer()
+    equal(Known:Status("Mine!", 2), "nobody"); equal(Known:Status("Mine!", 3), "missing")
+    plan = Window:TameNext()
+    local mine
+    for _, item in ipairs(plan.wanted) do
+        if item.ability.name == "Mine!" then mine = item end
+    end
+    equal(mine.rank.rank, 3)
+    for _, item in ipairs(plan.open) do
+        check(item.ability.name ~= "Mine!", "a rank below the one proposed is behind you")
+    end
 end)
 
 scenario("secret values everywhere: nothing is compared, nothing breaks, nothing is written down", function()
@@ -615,7 +903,7 @@ scenario("the class trainer's side: every spell by rank, what you have, what it 
     end
     equal(before.now.class, expect)
     equal(before.now.riding, 0, "riding waits for level 40"); equal(before.all.riding, 11000000, "100g + 1000g, the guides' Forever prices")
-    check(before.now.weapon > 0 and before.now.weapon == before.all.weapon, "weapon skills need no level")
+    check(before.now.weapon > 0 and before.now.weapon == before.all.weapon, "at level 30 every weapon skill can be trained (Polearms ask for 20)")
     Mock.state.book = { "Mortal Strike" }
     Mock.fire("SPELLS_CHANGED")
     equal(Class:HasTalent(mortal), true, "the talent's name in the spellbook")
@@ -733,6 +1021,34 @@ scenario("a macro's tooltip (#showtooltip) says it too - by the macro, by the bu
     equal(ns.Class.tipStats.macros, 3)
 end)
 
+scenario("a macro for a lower rank: the spell comes by its name - the highest rank you know - but the tooltip's 'Rank 2' is the rank the macro casts, and gets the lower-rank warning", function()
+    local ns = start({ class = "WARRIOR", race = "Dwarf", faction = "Alliance", level = 30, playerSpells = { 6673, 5242, 772, 6546, 6547, 6548 } })
+    Mock.state.spells[6548] = { name = "Rend" }
+    Mock.state.spellByName = { Rend = 6548 } -- no macro index, no button slot answered (in game 2026-11-15): the name, rank 4
+    local lines = Mock.macroTooltip(11, { "Rend", "Rank 2", "10 Rage", "Wounds the target ..." })
+    equal(lines[1], "Lower rank - you know Rank 4", "the rank the tooltip shows is below the highest known")
+    equal(lines[2], "Rank 5 at level 40 (2g 20s)", "and what can be trained next, as on the spell")
+    equal(ns.Class.tipStats.macroRank, 2, "the report keeps the rank the tooltip named")
+    -- the rank beside the name, as the client lays the first line out
+    GameTooltip.__lines = {}
+    GameTooltip.__owner = nil
+    for _, fn in ipairs({ ns.Class.AddToMacroTooltip }) do
+        fn(GameTooltip, { type = 25, id = 11, lines = { { leftText = "Rend", rightText = "Rank 1" }, { leftText = "10 Rage" } } })
+    end
+    equal(GameTooltip.__lines[1], "Lower rank - you know Rank 4")
+    -- the macro for the highest rank: no warning
+    lines = Mock.macroTooltip(11, { "Rend", "Rank 4", "10 Rage" })
+    equal(lines[1], "Rank 5 at level 40 (2g 20s)")
+    equal(lines[2], nil)
+    -- no rank on the tooltip: the spell found, as before
+    lines = Mock.macroTooltip(11, { "Rend" })
+    equal(lines[1], "Rank 5 at level 40 (2g 20s)")
+    equal(lines[2], nil)
+    -- the spell's own tooltip is not a macro's: its id is its rank
+    equal(Mock.spellTooltip(6546)[1], "Lower rank - you know Rank 4")
+    equal(Mock.spellTooltip(6548)[1], "Rank 5 at level 40 (2g 20s)")
+end)
+
 scenario("a spell's tooltip says when a higher rank can be trained, and at what level", function()
     local ns = start({ class = "WARRIOR", race = "Dwarf", faction = "Alliance", level = 30, playerSpells = { 6673, 5242, 772, 6546, 6547, 6548 } })
     -- Battle Shout 2 known, rank 3 is level 22: trainable now
@@ -816,6 +1132,7 @@ scenario("another class's training, looked at from this character: none of it kn
     check(Window.widgets.tabs.pet:IsShown() and Window.widgets.tabs.beasts:IsShown(), "the hunter's Pet and Beasts tabs")
     Window:SetTab("pet")
     check(has(Mock.rows(), "+ Bite"), table.concat(Mock.rows(), "\n"))
+    check(not has(Mock.rows(), "What to tame next"), "another class looking at a hunter's has nothing to tame")
     Mock.slash("class warlock")
     equal(Window.tab, "pet", "the Pet tab is the Demons tab now"); check(Window.widgets.tabs.pet:GetText():find("Demons", 1, true))
     Window:SetTab("pet")
@@ -837,6 +1154,175 @@ scenario("another class's training, looked at from this character: none of it kn
     equal(Class.view, nil, "nine steps: your own class again")
     Mock.slash("class nonsense")
     check(printed("usage: /aktr class"))
+end)
+
+scenario("weapon skills are Forever's (the user, 2026-11-18: \"looks like druids can use polearms now in wow forever\") - a druid learns Polearms, from level 20; a rogue One-Handed Axes; a weapon names the Weapon Masters of your side who teach it; a Weapon Master's window that offers your class a weapon the table does not know adds it", function()
+    local function weapons(ns, class)
+        local out = {}
+        for _, weapon in ipairs(ns.Class.Weapons(class)) do out[#out + 1] = weapon.name end
+        return out
+    end
+    local ns = start({ class = "DRUID", level = 10, faction = "Alliance", race = "NightElf" })
+    local Class, Window = ns.Class, ns.Window
+    equal(table.concat(weapons(ns, "DRUID"), ", "), "One-Handed Maces, Two-Handed Maces, Polearms, Staves, Daggers, Fist Weapons", "a druid's, Polearms among them")
+    check(has(weapons(ns, "ROGUE"), "One-Handed Axes"), "a rogue can use axes now")
+    check(not has(weapons(ns, "ROGUE"), "Two-Handed Axes") and not has(weapons(ns, "ROGUE"), "Polearms"))
+    check(not has(weapons(ns, "MAGE"), "Polearms") and not has(weapons(ns, "SHAMAN"), "Polearms") and not has(weapons(ns, "PRIEST"), "One-Handed Axes"), "nobody else gained them")
+    check(has(weapons(ns, "WARRIOR"), "Polearms") and has(weapons(ns, "PALADIN"), "Polearms") and has(weapons(ns, "HUNTER"), "Polearms"), "the three who always could")
+
+    -- level 10: Polearms wait for level 20 - listed, not in what you can train now
+    Mock.slash("show weapons")
+    Window:SetFilter("all")
+    equal(Class:WeaponLevel(ns.Data.weapons[5]), 20); equal(Class:WeaponLevel(ns.Data.weapons[1]), 1)
+    local sums = Class:Totals()
+    equal(sums.all.weapon - sums.now.weapon, 1000, "Polearms' 10s is not in what level 10 can train")
+    local function card(name)
+        for _, entry in ipairs(Window.cards) do
+            if entry.text == name then return entry end
+        end
+    end
+    local polearms = card("Polearms")
+    equal(polearms.state, "later"); equal(polearms.skill, "20"); equal(polearms.skillLabel, "level")
+    check(Mock.plain(polearms.desc):find("from level 20", 1, true), Mock.plain(polearms.desc))
+    equal(Mock.plain(polearms.right), "A Weapon Master: Woo Ping (Stormwind)", "who teaches it on your side")
+    equal(card("Staves").state, "now"); equal(card("Staves").skillLabel, "cost")
+    equal(Mock.plain(card("Daggers").right), "A Weapon Master: Woo Ping (Stormwind), Bixi Wobblebonk (Ironforge), Ilyenia Moonfire (Darnassus)")
+    equal(Mock.plain(card("Two-Handed Maces").right), "A Weapon Master: Buliwyf Stonehand (Ironforge)")
+    -- level 20: it can be trained
+    Mock.state.units.player.level = 20
+    Window:Render()
+    equal(card("Polearms").state, "now"); equal(card("Polearms").skillLabel, "cost")
+    sums = Class:Totals()
+    equal(sums.all.weapon, sums.now.weapon)
+    -- a Weapon Master seen to teach it wins over the table, as before
+    Mock.classTrainer({ { name = "Polearms", type = "available", cost = 2500, level = 25 } }, "Some Other Master")
+    Mock.leaveTrainer()
+    equal(Mock.plain(card("Polearms").right), "Taught by Some Other Master")
+    equal(Class:WeaponCost(ns.Data.weapons[5]), 2500)
+    equal(Class:WeaponLevel(ns.Data.weapons[5]), 25, "and so does the level its window asks for")
+    equal(card("Polearms").state, "later", "level 20 waits for that 25")
+
+    -- the Horde's side
+    local horde = start({ class = "ROGUE", level = 30, faction = "Horde", race = "Orc" })
+    Mock.slash("show weapons")
+    horde.Window:SetFilter("all")
+    local function hcard(name)
+        for _, entry in ipairs(horde.Window.cards) do
+            if entry.text == name then return entry end
+        end
+    end
+    equal(Mock.plain(hcard("One-Handed Axes").right), "A Weapon Master: Hanashi (Orgrimmar), Sayoc (Orgrimmar)")
+    equal(Mock.plain(hcard("One-Handed Swords").right), "A Weapon Master: Archibald (Undercity)")
+    equal(Mock.plain(hcard("Guns").right), "A Weapon Master: Ansekhwa (Thunder Bluff)")
+
+    -- a Weapon Master offers a mage Polearms (the table says a mage cannot): believed, and kept
+    local mage = start({ class = "MAGE", level = 30, faction = "Alliance", race = "Human" })
+    check(not has(weapons(mage, "MAGE"), "Polearms"))
+    Mock.classTrainer({ { name = "Polearms", type = "available", cost = 1000, level = 20 }, { name = "Staves", type = "used", cost = 1000 } }, "Woo Ping")
+    Mock.leaveTrainer()
+    check(has(weapons(mage, "MAGE"), "Polearms"), "the window knows better than the table")
+    equal(mage.db.weaponClasses.Polearms.MAGE, true)
+    equal(mage.db.weaponClasses.Staves, nil, "one the table has is not written down")
+    check(not has(weapons(mage, "PRIEST"), "Polearms"), "for that class only")
+    local again = start({ class = "MAGE", level = 30, faction = "Alliance", race = "Human", db = mage.db })
+    check(has(weapons(again, "MAGE"), "Polearms"), "kept between sessions")
+    equal(#Mock.errors, 0)
+end)
+
+scenario("what a class trainer teaches besides ranks of spells (the user, 2026-11-18, after the scan: \"Armor and Dual Wield\") - Plate Mail at 40 for a warrior and a paladin, Mail at 40 for a hunter and a shaman, Dual Wield at 20 (a rogue's at 10); the price is not known until a class trainer's window shows it", function()
+    local function extras(ns, class)
+        local out = {}
+        for _, spell in ipairs(ns.Class.Spells(class)) do
+            if spell.proficiency then out[#out + 1] = spell.name .. " " .. spell.ranks[1].level .. " #" .. spell.ranks[1].id end
+        end
+        return table.concat(out, ", ")
+    end
+    local ns = start({ class = "WARRIOR", level = 30, faction = "Horde", race = "Orc" })
+    local Class, Window = ns.Class, ns.Window
+    equal(extras(ns, "WARRIOR"), "Dual Wield 20 #674, Plate Mail 40 #750")
+    equal(extras(ns, "PALADIN"), "Plate Mail 40 #750")
+    equal(extras(ns, "HUNTER"), "Dual Wield 20 #674, Mail 40 #8737")
+    equal(extras(ns, "ROGUE"), "Dual Wield 10 #674")
+    equal(extras(ns, "SHAMAN"), "Mail 40 #8737", "a shaman's Dual Wield is no trainer's")
+    equal(extras(ns, "PRIEST"), ""); equal(extras(ns, "MAGE"), ""); equal(extras(ns, "WARLOCK"), ""); equal(extras(ns, "DRUID"), "")
+
+    Mock.slash("show spells")
+    Window:SetFilter("all")
+    local function card(name)
+        for _, entry in ipairs(Window.cards) do
+            if entry.text == name then return entry end
+        end
+    end
+    local plate, dual = card("Plate Mail"), card("Dual Wield")
+    equal(plate.state, "later"); equal(plate.skill, "40"); equal(plate.skillLabel, "level")
+    equal(Mock.plain(plate.tags), "Armor")
+    equal(Mock.plain(plate.right), "At level 40 - price not known until a class trainer's window shows it  (you are 30)")
+    equal(Mock.plain(plate.desc), "Not learned - the class trainer teaches it")
+    equal(dual.state, "now", "level 30 can train Dual Wield (20)"); equal(Mock.plain(dual.tags), "Weapons")
+    equal(Mock.plain(dual.right), "At level 20 - price not known until a class trainer's window shows it")
+    local cost, read = Class:Cost(Class.Spell("Plate Mail").ranks[1])
+    equal(cost, 0); equal(read, false, "no price is claimed")
+    local before = Class:Totals()
+    -- opened: no "Rank 1", and a question mark where the price would be
+    plate.click()
+    local rows = table.concat(Mock.rows(), "\n")
+    check(rows:find("level 40 | ?", 1, true), rows)
+    check(not rows:find("Rank 1  level 40", 1, true), "it has no ranks: " .. rows)
+    card("Plate Mail").click()
+
+    -- the class trainer's window: its price and level win, and what it calls used is known
+    Mock.classTrainer({ { name = "Plate Mail", type = "unavailable", cost = 150000, level = 40 }, { name = "Dual Wield", type = "used", cost = 4000, level = 20 } }, "Grezz Ragefist")
+    Mock.leaveTrainer()
+    equal(Mock.plain(card("Plate Mail").right), "At level 40 - 15g  (you are 30)")
+    equal(card("Dual Wield").state, "known")
+    equal(Mock.plain(card("Dual Wield").desc), "Known")
+    local after = Class:Totals()
+    equal(after.all.class - before.all.class, 150000, "the price counts once it is known")
+    equal(after.now.class, before.now.class, "Plate Mail waits for 40; Dual Wield is known")
+
+    -- a hunter who already wears mail: known by the spell
+    local hunter = start({ class = "HUNTER", level = 45, playerSpells = { 8737 } })
+    Mock.slash("show spells")
+    hunter.Window:SetFilter("all")
+    local mail
+    for _, entry in ipairs(hunter.Window.cards) do
+        if entry.text == "Mail" then mail = entry end
+    end
+    equal(mail.state, "known")
+    equal(#Mock.errors, 0)
+end)
+
+scenario("the search box has an X that empties it (the user, 2026-11-18: \"can we also add an X to cancel/clear search on training/recipes\") - shown only while something is searched for, typed or put there by Target; a click lists everything again", function()
+    local ns = start()
+    Mock.pet({ name = "Raptor", level = 30, family = "Raptor", spells = {} })
+    Mock.trainer(TRAINING, { total = 21, used = 5 })
+    Mock.leaveTrainer()
+    Mock.slash("show pet")
+    local Window = ns.Window
+    Window:SetFilter("all")
+    local clear, search = Window.widgets.clear, Window.widgets.search
+    check(clear and not clear:IsShown(), "nothing typed: no X")
+    local all = table.concat(Mock.rows(), "\n")
+    search:SetText("howl")
+    check(has(Mock.rows(), "+ Furious Howl 1 ") and not has(Mock.rows(), "+ Bite"), table.concat(Mock.rows(), "\n"))
+    check(clear:IsShown(), "typed: the X is there")
+    clear:Click()
+    equal(search:GetText(), "", "the box is empty")
+    equal(Window.query, "")
+    equal(table.concat(Mock.rows(), "\n"), all, "everything is listed again")
+    check(not clear:IsShown(), "and the X is gone")
+    check(Window.window:IsShown(), "the window stays open")
+    -- the Target button fills the box: the X is there for that too
+    local id = ns.Lookup.Beast("Night Web Spider").id
+    Mock.target({ name = "Night Web Spider", level = 3, family = "Spider", guid = "Creature-0-1-2-3-" .. id .. "-0001" })
+    Mock.slash("target")
+    equal(search:GetText(), "Night Web Spider")
+    check(clear:IsShown(), "a search the Target button made")
+    clear:Click()
+    equal(Window.query, ""); equal(search:GetText(), "")
+    check(not clear:IsShown())
+    check(has(Mock.rows(), "+ Wolf") and has(Mock.rows(), "+ Bird of Prey"), "the Beasts tab, unsearched: " .. table.concat(Mock.rows(), "\n"))
+    equal(#Mock.errors, 0)
 end)
 
 scenario("race and secrets: a race's own spells are that race's; a secret answer is no answer", function()
@@ -873,7 +1359,7 @@ scenario("diagnostics and logout run; the report is SavedVariables-safe and hold
     equal(report.asked, true); check(AKForeverTrainingDB.diagAtLogout, "the logout's report goes beside it")
     equal(report.addonVersion, "0.1.0-test"); equal(report.build.build, "70205"); equal(report.character, "Purr Gola - ClassicBetaPvE")
     equal(report.client.trainer.petType, 3); equal(report.client.spellBook.petBank, 1); equal(report.client.units.petFamilyNow, "Wolf")
-    equal(report.data.abilities, 30); equal(report.known.learned.Bite[3], 3); equal(report.known.pet.name, "Ragged Scavenger")
+    equal(report.data.abilities, 32); equal(report.known.learned.Bite[3], 3); equal(report.known.pet.name, "Ragged Scavenger")
     equal(report.window.shown, true); check(report.window.cards > 0)
     equal(#report.errors, 0)
     local function walk(value, path)

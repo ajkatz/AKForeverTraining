@@ -1,0 +1,23 @@
+# Copied from ajkatz/discord-hub templates/discord-announce.yml.
+# Secrets in this repo: DISCORD_WEBHOOK_URL (required),
+# ANTHROPIC_API_KEY (optional; without it the post is a plain commit list).
+name: Announce pushes to Discord
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: discord-announce-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  announce:
+    uses: ajkatz/discord-hub/.github/workflows/announce.yml@main
+    with:
+      project_name: "Forever Training"
+      project_description: "WoW: Forever - everything your character can train: every class spell rank with its level and price, weapon skills, riding, a hunter's pet abilities and the beasts that teach them, a warlock's demon grimoires"
+    secrets: inherit

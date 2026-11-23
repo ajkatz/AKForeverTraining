@@ -651,7 +651,7 @@ function Known:Status(ability, rank)
     if not Known:FamilySeen(a or name) then
         return "unseen"
     end
-    if r and (r.unknown or #(r.beasts or {}) == 0) then
+    if r and #Lookup.Teachers(a or name, rank) == 0 then
         return "nobody"
     end
     return "missing"

@@ -6,8 +6,7 @@ training up to your level costs and what everything costs - class spells, talent
 riding (and a warlock's grimoires). For a hunter, every pet ability and the beasts that teach it; for a
 warlock, every demon ability and its grimoire. `/aktr` opens it.
 
-Status: **0.1.0, unreleased** - the class side is new and not yet seen in the game; the pet side (was
-AKForeverBeastTraining) has run in the game. `/aktr diag` says what came back.
+Both sides have run in the game. `/aktr diag` saves a report of what the client answered, for bug reports.
 
 Install: CurseForge, Wago, or the zip from the GitHub release into `Interface\AddOns\AKForeverTraining`.
 
@@ -15,12 +14,17 @@ Install: CurseForge, Wago, or the zip from the GitHub release into `Interface\Ad
 
 A tab per kind of training - Spells, Weapons, Riding, and Pet + Beasts (hunter) or Demons (warlock) -
 each a list of cards in the AKForeverRecipes look. Missing / All / Known choose what is listed; the box
-searches names. The Spells tab opens with the training card: up to your level / everything, by kind.
+searches names, and its X empties it. The Spells tab opens with the training card: up to your level / everything, by kind.
 
 The spell table comes from Wowhead's WoW Forever trainer pages (one Alliance and one Horde trainer per
 class); what you know is asked of the client by each rank's spell id. Open a class trainer once: its
 prices win over the table's and what it calls "used" is kept. Weapon skill prices are Classic's 10s and
 riding is the guides' Forever price until a Weapon Master's or riding trainer's window says otherwise.
+The Spells tab also has what a class trainer teaches besides ranks: Plate Mail and Mail at 40 and Dual
+Wield (10 for a rogue, 20 for a warrior and a hunter) - without a price until a trainer's window shows one.
+The weapon lists are Forever's: a druid learns Polearms (from level 20, like everyone) and a rogue
+One-Handed Axes; each weapon names the Weapon Masters of your side who teach it, and a Weapon Master's
+window that offers your class a weapon the list does not know adds it.
 
 ## The pet side (hunters, warlocks)
 
@@ -40,13 +44,19 @@ demon of yours carries and what the next one costs.
 of its Filters dropdown - and at the right edge of the Demon Trainer's window for a warlock (`/aktr auto on`
 opens the window beside either by itself).
 
-- **Abilities** - every ability with its icon, its families as icons, and its ranks with pet level,
-  training-point cost and what the rank does ("31 to 37 damage", "increased by 50"), each coloured: known
-  (Beast Training has listed it), your pet has it (and you have not learned it yet), a pet of yours has it,
-  not learned, not seen yet, the pet trainer sells it, nobody known to teach it. An ability opens onto its
-  own words and its ranks; a rank opens onto its full text and the beasts that teach it, lowest level first,
-  with zone and family icon; beasts above your level say so (Forever does not let you tame above your level).
-  A beast's row jumps to the Beasts view.
+- **Pet** - one card per rank ("Bite 4"): its icon, its families as icons, its level, training-point cost
+  and what the rank does ("31 to 37 damage", "increased by 50"), coloured green when it is yours, gold when
+  your level allows it, grey when it waits for a level. Each says where it stands: known (Beast Training
+  has listed it), your pet has it (and you have not learned it yet), a pet of yours has it, not learned
+  (with the handiest beast that teaches it), not seen yet, the pet trainer teaches it, nobody known to teach
+  it. What the pet at your side can learn is listed first, the other families' ranks under their own
+  heading. A card opens onto the ability's words and the beasts that teach the rank, with zone and family
+  icon: ones you can tame first, ones in the zone you stand in before the rest, then the nearest to your
+  level; beasts above your level say so (Forever does not let you tame above your level). A rank below one
+  you already know is covered by it and shows under All only.
+- **What to tame next** - the Pet tab's first card: for each ability your pet can learn, the best rank your
+  level allows that you lack, with up to three beasts to tame for it; the pet trainer's ranks and the ranks
+  that come with later levels are named apart.
 - **Beasts** - type a beast's name or a family, or press **Target** with a beast targeted: what it knows,
   with your status beside each rank, and what its family can learn, with the highest rank you have of each.
   With nothing typed, the families with their icons and their own abilities. `/aktr find <beast or family>`
@@ -73,10 +83,13 @@ opens the window beside either by itself).
   table, account-wide - that is how "no beast is known to teach it" ends: tame one. Pets from before the
   addon may carry what you taught them and teach the table nothing. The icons the client shows for the
   abilities (in Beast Training, in the spellbook) replace the data's from then on.
-- **The table**: 30 abilities, 145 ranks, 300 teaching entries and 465 beasts in 19 families, generated
-  from Petopia Forever and ForeverChanges (beta data of October 2026). The new Forever abilities - Web,
-  Swipe, Pinch, Savage Rend, Dust Cloud, Tendon Rip, Dismember, Lava Breath, Trickster's Dance - have no
-  known teacher yet and cost no points; the first tamed pet that carries one will say how they come.
+- **The table**: 32 abilities, 155 ranks, 487 teaching entries and 568 beasts in 19 families, generated
+  by `tools/gen_data.py` from Petopia Forever and ForeverChanges (their pages of 2026-11-17; both lists
+  of teachers together). 24 ranks still have no beast recorded anywhere - mostly the top ranks of
+  Forever's new family abilities (the beta stopped at level 30). For those the card names the beasts
+  worth a try: the ability's family, at that rank's level (a beast that knows an ability knows the rank
+  of its own level). A beast you tame that turns out to know a rank is its teacher from then on, for all
+  your characters.
 - **The demons**: 16 abilities in 61 ranks with the level each grimoire needs and its listed price, from
   Forever's item database (wowhead's Forever data, October 2026: every grimoire "Unchanged" from Classic,
   sold by the 14 Demon Trainers). A Demon Trainer's window, when you open it, gives the exact price -
@@ -89,6 +102,9 @@ opens the window beside either by itself).
 | | |
 |---|---|
 | `/aktr` | the window; `/aktr show beasts` opens the Beasts view (the Demons view for a warlock) |
+| `/aktr cost` | what training costs, up to your level and in all, printed to chat |
+| `/aktr class <class>` | look at another class's training (`/aktr class` alone: your own) |
+| `/aktr tooltip on\|off` | the rank lines on spell and macro tooltips (default on) |
 | `/aktr find <beast, family or demon>` | what it knows and what its family can learn, printed to chat |
 | `/aktr target` | the Beasts view, asked about your target |
 | `/aktr auto on\|off` | the window opens beside Beast Training or the Demon Trainer by itself (default off: the button opens it) |

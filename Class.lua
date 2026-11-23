@@ -14,13 +14,21 @@ ns.Class = Class
 local Data = ns.Data
 
 local WEAPON_COST = 1000 -- 10s a skill at a Weapon Master, as in Classic (a Weapon Master's window corrects it)
--- the weapon skills a Weapon Master teaches, each with its spell and the classes that can learn it (Classic's)
+-- The weapon skills a Weapon Master teaches, each with its spell and the classes that can learn it:
+-- Classic's lists with Forever's two changes (the user, 2026-11-18: "looks like druids can use polearms now
+-- in wow forever" - scanned that day): a DRUID learns Polearms and a ROGUE One-Handed Axes. Sources:
+-- Warcraft Tavern's Forever class guides (all nine; "Polearms are a new weapon type for Druids", a rogue
+-- "can now use" axes; Polearms "can only be learned starting at level 20") and the client's own table
+-- (SkillLineAbility, build 1.60.1.70959: spell 196's class mask gained the rogue; spell 200's has the
+-- druid). level: the level a Weapon Master asks for. A Weapon Master's window corrects all of it: its
+-- price and level win, and a weapon it offers your class that is not listed here is added
+-- (db.weaponClasses).
 Data.weapons = {
-    { name = "One-Handed Axes", spell = 196, classes = "WARRIOR PALADIN HUNTER SHAMAN" },
+    { name = "One-Handed Axes", spell = 196, classes = "WARRIOR PALADIN HUNTER ROGUE SHAMAN" },
     { name = "Two-Handed Axes", spell = 197, classes = "WARRIOR PALADIN HUNTER SHAMAN" },
     { name = "One-Handed Maces", spell = 198, classes = "WARRIOR PALADIN ROGUE PRIEST SHAMAN DRUID" },
     { name = "Two-Handed Maces", spell = 199, classes = "WARRIOR PALADIN SHAMAN DRUID" },
-    { name = "Polearms", spell = 200, classes = "WARRIOR PALADIN HUNTER" },
+    { name = "Polearms", spell = 200, level = 20, classes = "WARRIOR PALADIN HUNTER DRUID" },
     { name = "One-Handed Swords", spell = 201, classes = "WARRIOR PALADIN HUNTER ROGUE MAGE WARLOCK" },
     { name = "Two-Handed Swords", spell = 202, classes = "WARRIOR PALADIN HUNTER" },
     { name = "Staves", spell = 227, classes = "WARRIOR HUNTER PRIEST SHAMAN MAGE WARLOCK DRUID" },
@@ -31,9 +39,36 @@ Data.weapons = {
     { name = "Crossbows", spell = 5011, classes = "WARRIOR HUNTER ROGUE" },
     { name = "Thrown", spell = 2567, classes = "WARRIOR HUNTER ROGUE" },
 }
+-- Who teaches what: { name, city, the weapons }. Classic's Weapon Masters, and the same in Forever's class
+-- guides (Warcraft Tavern, read 2026-11-18). One seen teaching a weapon in its own window wins over this.
 Data.weaponMasters = {
-    Alliance = { "Woo Ping (Stormwind)", "Buliwyf Stonehand (Ironforge)", "Ilyenia Moonfire (Darnassus)" },
-    Horde = { "Hanashi (Orgrimmar)", "Sayoc (Orgrimmar)", "Ansekhwa (Thunder Bluff)", "Archibald (Undercity)" },
+    Alliance = {
+        { "Woo Ping", "Stormwind", "One-Handed Swords|Two-Handed Swords|Polearms|Staves|Daggers|Crossbows" },
+        { "Buliwyf Stonehand", "Ironforge", "One-Handed Axes|Two-Handed Axes|One-Handed Maces|Two-Handed Maces|Fist Weapons|Guns" },
+        { "Bixi Wobblebonk", "Ironforge", "Daggers|Crossbows|Thrown" },
+        { "Ilyenia Moonfire", "Darnassus", "Bows|Daggers|Fist Weapons|Staves|Thrown" },
+    },
+    Horde = {
+        { "Hanashi", "Orgrimmar", "Bows|One-Handed Axes|Two-Handed Axes|Staves|Thrown" },
+        { "Sayoc", "Orgrimmar", "Bows|Daggers|Fist Weapons|One-Handed Axes|Two-Handed Axes|Staves|Thrown" },
+        { "Ansekhwa", "Thunder Bluff", "Guns|One-Handed Maces|Two-Handed Maces|Staves" },
+        { "Archibald", "Undercity", "Crossbows|Daggers|One-Handed Swords|Two-Handed Swords|Polearms" },
+    },
+}
+-- What a class trainer teaches besides ranks of spells: an armor type, and Dual Wield (the user,
+-- 2026-11-18, after the scan of Forever's training: "Armor and Dual Wield"). { name, spell, level, tag }.
+-- Wowhead's Forever class trainer pages list them (read 2026-11-12: the warrior's Dual Wield and Plate
+-- Mail, the paladin's Plate Mail, the hunter's Dual Wield and Mail, the rogue's Dual Wield, the shaman's
+-- Mail) without a level or a price. The levels are the client's own (SkillRaceClassInfo's MinLevel, build
+-- 1.60.1.70959) and the class guides' ("Plate: learned from the class trainer at level 40"). The PRICE is
+-- not known: none is shown or counted until a class trainer's window gives one. A shaman's Dual Wield is
+-- no trainer's. The same pages list Parry (warrior, paladin, hunter, rogue) - left out: no level is known.
+Data.proficiencies = {
+    WARRIOR = { { "Dual Wield", 674, 20, "Weapons" }, { "Plate Mail", 750, 40, "Armor" } },
+    PALADIN = { { "Plate Mail", 750, 40, "Armor" } },
+    HUNTER = { { "Dual Wield", 674, 20, "Weapons" }, { "Mail", 8737, 40, "Armor" } },
+    ROGUE = { { "Dual Wield", 674, 10, "Weapons" } },
+    SHAMAN = { { "Mail", 8737, 40, "Armor" } },
 }
 -- riding: the guides' Forever prices (a mount comes with the skill); a riding trainer's window corrects them
 Data.riding = {
@@ -132,6 +167,11 @@ function Class.Spells(class)
         for i = 1, #flat, 4 do
             spell.ranks[#spell.ranks + 1] = { rank = flat[i], id = flat[i + 1], level = flat[i + 2], cost = flat[i + 3], spell = spell }
         end
+        list[#list + 1] = spell
+    end
+    for _, raw in ipairs(Data.proficiencies[class] or {}) do
+        local spell = { name = raw[1], tab = raw[4], ranks = {}, class = class, proficiency = true }
+        spell.ranks[1] = { rank = 1, id = raw[2], level = raw[3], cost = 0, spell = spell }
         list[#list + 1] = spell
     end
     built[class] = list
@@ -313,8 +353,10 @@ end
 function Class.Weapons(class)
     class = class or Class:Viewing()
     local list = {}
+    local seen = ns.db and type(ns.db.weaponClasses) == "table" and ns.db.weaponClasses or {}
     for _, weapon in ipairs(Data.weapons) do
-        if string.find(" " .. weapon.classes .. " ", " " .. tostring(class) .. " ", 1, true) then
+        if string.find(" " .. weapon.classes .. " ", " " .. tostring(class) .. " ", 1, true)
+            or (type(seen[weapon.name]) == "table" and seen[weapon.name][class] == true) then -- a Weapon Master offered it to that class
             list[#list + 1] = weapon
         end
     end
@@ -328,6 +370,28 @@ end
 function Class:WeaponCost(weapon)
     local entry = corrected(weapon.name, 1)
     return entry and entry.cost or WEAPON_COST, entry ~= nil
+end
+
+-- the level a Weapon Master asks for (Polearms: 20) - its window's, once seen
+function Class:WeaponLevel(weapon)
+    local entry = corrected(weapon.name, 1)
+    return entry and entry.level or weapon.level or 1
+end
+
+-- the Weapon Masters the table has teaching it, "Name (City)": your side's, or both sides' when the
+-- side is not known
+function Class:WeaponMasters(weapon, faction)
+    local list = {}
+    for _, side in ipairs({ "Alliance", "Horde" }) do
+        if not Data.weaponMasters[faction] or side == faction then
+            for _, master in ipairs(Data.weaponMasters[side]) do
+                if string.find("|" .. master[3] .. "|", "|" .. weapon.name .. "|", 1, true) then
+                    list[#list + 1] = master[1] .. " (" .. master[2] .. ")"
+                end
+            end
+        end
+    end
+    return list
 end
 
 -- the Weapon Masters known to teach it (read from their windows), else nil
@@ -433,7 +497,7 @@ function Class:Totals()
     end
     for _, weapon in ipairs(Class.Weapons()) do
         if not self:WeaponKnown(weapon) then
-            add("weapon", (self:WeaponCost(weapon)), 1)
+            add("weapon", (self:WeaponCost(weapon)), self:WeaponLevel(weapon))
         end
     end
     for _, riding in ipairs(Data.riding) do
@@ -571,6 +635,13 @@ function Class:ReadTrainer()
                 read.weapons = read.weapons + 1
                 db.weaponMasters[npc] = db.weaponMasters[npc] or {}
                 db.weaponMasters[npc][weapon.name] = true
+                -- offered to a class the table does not give it to: the window knows better (Forever
+                -- changed two of these lists already)
+                if not string.find(" " .. weapon.classes .. " ", " " .. tostring(ns.class) .. " ", 1, true) then
+                    db.weaponClasses = type(db.weaponClasses) == "table" and db.weaponClasses or {}
+                    db.weaponClasses[weapon.name] = type(db.weaponClasses[weapon.name]) == "table" and db.weaponClasses[weapon.name] or {}
+                    db.weaponClasses[weapon.name][ns.class] = true
+                end
             elseif riding then
                 read.riding = read.riding + 1
             end
@@ -677,14 +748,15 @@ end
 
 -- The user, 2026-11-12: "also have something in the tooltip if you have a higher trained version (so you
 -- aren't accidentally downranking)". The line for a rank below the highest one known, or nil.
-function Class.DownrankLine(id)
+-- `shown`: the rank number the tooltip itself names, when the id is not that rank's (a macro's tooltip).
+function Class.DownrankLine(id, shown)
     local spell = spellOf(id)
     if not spell then
         return nil
     end
     local tipRank = ownRank(id)
     -- an id in no trainer list but of a spell by its name: the free first rank (or a talent's), below the trainer's first
-    local rankNumber = tipRank and tipRank.rank or (spell.ranks[1].rank - 1)
+    local rankNumber = shown or (tipRank and tipRank.rank) or (spell.ranks[1].rank - 1)
     if rankNumber < 1 then
         return nil
     end
@@ -701,14 +773,15 @@ function Class.DownrankLine(id)
 end
 
 -- every line for a spell id, in order: the lower-rank warning, then what can be trained
-function Class.TipLines(id)
+function Class.TipLines(id, shown)
     local lines = {}
-    lines[#lines + 1] = Class.DownrankLine(id)
+    lines[#lines + 1] = Class.DownrankLine(id, shown)
     lines[#lines + 1] = Class.TipLine(id)
     return lines
 end
 
-function Class.AddToTooltip(tooltip, data)
+-- `shown` (a macro's tooltip only): the rank number the tooltip names - see A LOWER RANK below
+function Class.AddToTooltip(tooltip, data, shown)
     if tooltip ~= GameTooltip or not ns:GetOption("tooltip") then
         return
     end
@@ -717,7 +790,7 @@ function Class.AddToTooltip(tooltip, data)
         return
     end
     Class.tipStats.seen = Class.tipStats.seen + 1
-    for _, line in ipairs(Class.TipLines(id)) do
+    for _, line in ipairs(Class.TipLines(id, type(shown) == "number" and shown or nil)) do
         tooltip:AddLine(line[1], line[2], line[3], line[4])
         Class.tipStats.lines = Class.tipStats.lines + 1
     end
@@ -733,6 +806,13 @@ end
 --   * the data's id as a macro index (GetMacroSpell), and as an action slot (GetActionInfo);
 --   * a line that is a spell's name (C_Spell.GetSpellInfo).
 -- When the lines say nothing readable, the first candidate stands. Every answer through the secret check.
+--
+-- A LOWER RANK (the user, 2026-11-15: "when i have a macro for a downranked spell i'm still seeing the
+-- tooltip information for the highest rank available"). AKForeverTooltip's report of that evening: the
+-- macro's tooltip read "Chain Heal", "Rank 1", "255 Mana" - the client shows the rank the macro casts - but
+-- no button slot and no macro index answered, so the spell came by its name, and a name finds the highest
+-- rank you know: no "Lower rank" warning on the very macro that downranks. So the rank the tooltip itself
+-- names ("Rank 1", on a line of its own or beside the name) is the rank the warning goes by.
 local function first(fn, ...)
     local answer = type(fn) == "function" and ns.Readable(fn, ...)
     return answer and answer[1], answer and answer[2], answer and answer[3]
@@ -819,7 +899,15 @@ function Class.AddToMacroTooltip(tooltip, data)
     local spellID = Class.MacroSpell(tooltip, data)
     if spellID then
         Class.tipStats.macros = (Class.tipStats.macros or 0) + 1
-        Class.AddToTooltip(tooltip, { id = spellID })
+        local shown
+        for _, t in ipairs(textsOf(type(data) == "table" and data.lines or nil)) do
+            shown = tonumber(string.match(t, "^Rank (%d+)$"))
+            if shown then
+                break
+            end
+        end
+        Class.tipStats.macroRank = shown -- the last macro's rank, for the report
+        Class.AddToTooltip(tooltip, { id = spellID }, shown)
     end
 end
 

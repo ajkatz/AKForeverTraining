@@ -257,7 +257,11 @@ function Mock.install(options)
         GetSpellTexture = function(id) local s = state.spells[id]; return s and s.icon or nil end,
         RequestLoadSpellData = function(id) state.requested[#state.requested + 1] = id end,
         GetSpellDescription = function(id) return state.spellText[id] or "" end,
-        GetSpellInfo = function(name) return nil end,
+        -- by name, as the client answers: the highest rank you know (state.spellByName[name] = spell id)
+        GetSpellInfo = function(name)
+            local id = (state.spellByName or {})[name]
+            return id and { spellID = id, name = name } or nil
+        end,
     })
     -- the class side: spells the character has (by id), its race and faction, its skill lines
     state.playerSpells, state.book, state.spellText = {}, options.book or {}, options.spellText or {}
@@ -493,6 +497,7 @@ end
 local function plain(text)
     return (tostring(text):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T[^|]*|t ?", ""))
 end
+Mock.plain = plain
 
 function Mock.rows()
     local list = {}

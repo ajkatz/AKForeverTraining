@@ -4,8 +4,20 @@
 
 For **World of Warcraft: Forever** (1.60.1, Interface 16001).
 
+- **Weapon skills are Forever's.** A druid can learn Polearms and a rogue One-Handed Axes. Polearms wait for
+  level 20: the card says so and they are left out of "what you can train now" until then. Each weapon
+  names the Weapon Masters of your side who teach it (Bixi Wobblebonk in Ironforge among them). A Weapon
+  Master's window still wins: its price and level, and a weapon it offers your class that the list does
+  not know is added.
+- **Armor and Dual Wield are on the Spells tab.** What a class trainer teaches besides ranks of spells:
+  Plate Mail at 40 (warrior, paladin), Mail at 40 (hunter, shaman) and Dual Wield (a rogue at 10, a warrior
+  and a hunter at 20). Their price is not published anywhere: the card says so, and nothing is counted
+  for them until a class trainer's window shows the price.
+- **An X in the search box** empties it and lists everything again - also a search the Target button made.
 - **Macros too:** the "Rank 8 at level 40 (2g)" and lower-rank lines now show on a macro button's tooltip
-  (`#showtooltip`), not only on a spell's.
+  (`#showtooltip`), not only on a spell's. A macro that casts a lower rank gets the "Lower rank - you know
+  Rank 4" warning by the rank its tooltip shows (the spell itself is found by its name, which is always
+  the highest rank you know).
 
 Everything your character can be trained in, in the AKForeverRecipes look: a card per thing, green when
 you have it, gold when you can train it now, grey when it waits for a level; a card opens onto every rank.
@@ -27,10 +39,29 @@ you have it, gold when you can train it now, grey when it waits for a level; a c
 - **Pet** (hunters) and **Beasts**, **Demons** (warlocks): the old AKForeverBeastTraining, now as cards -
   every pet ability by rank with training points, what each does and the beasts that teach it; every beast
   and family; a warlock's demon abilities with their grimoires and prices.
-- **Pet and demon cards read like the spells'**: the next rank to get, at what (pet) level, for how many
-  training points or what grimoire price, sorted by that level; opened, every rank with its level and cost.
+- **A hunter's Pet tab, one card per rank**: "Bite 4" is a card of its own - its level, what it does, its
+  training points, whether it is yours, and the handiest beast that teaches it; opened, every beast. The
+  ranks go by your level, in level order. What the pet at your side can learn comes first, every other
+  family's under a heading of its own. A rank below one you already know is covered by it and is listed
+  under All only. A card says your pet's level only when the pet is too low for that rank.
+- **What to tame next**, the Pet tab's first card: for each ability your pet can learn, the best rank
+  your level allows that you have not learned, with up to three beasts that teach it - ones you can tame
+  before ones above your level, ones in the zone you stand in first, then the nearest to your level. The
+  pet trainer's ranks and the ranks that come with later levels are named apart. Abilities whose Beast
+  Training was never read are counted, not guessed.
+- **A bigger table of beasts** (Petopia Forever's and ForeverChanges' pages of 2026-11-17, both lists
+  together): 487 teaching entries where there were 300, 568 beasts where there were 465, two more
+  abilities (Mine! for birds of prey, Sonic Blast for bats). Ranks with no beast recorded: 24, down from
+  48 - Web, Swipe, Pinch, Savage Rend, Tendon Rip, Dismember, Dust Cloud, Demoralizing Screech and
+  Trickster's Dance have their teachers now.
+- **A rank nobody is recorded for names the beasts worth a try**: the ability's family at that rank's
+  level, the handiest first - on the rank's card and on "What to tame next". A beast you tame that knows
+  a rank is listed as its teacher from then on, for all your characters ("a tame of yours showed it").
+- **Dungeon and raid beasts come after the world's** wherever beasts are put in order.
+- **Demon cards read like the spells'**: the next rank to get, at what level, for what grimoire price,
+  sorted by that level; opened, every rank with its level and price.
 - **Hovering a card shows its tooltip**: the game's own for a spell, weapon skill or riding, the next
-  grimoire's for a demon ability, the ability's words and next rank for a pet ability.
+  grimoire's for a demon ability, the rank's own words, level and training points for a pet ability.
 - **Paladins and warlocks**: each riding card names the class mount from the class trainer that gives the
   same skill (Warhorse / Charger, Felsteed / Dreadsteed); once the trainer's window shows its price, the
   training card counts that instead of the riding trainer's.
