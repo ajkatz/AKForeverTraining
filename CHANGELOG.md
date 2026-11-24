@@ -1,6 +1,6 @@
 # AKForeverTraining
 
-## 0.1.0 - unreleased (was AKForeverBeastTraining)
+## 0.1.0 - 2026-11-23
 
 For **World of Warcraft: Forever** (1.60.1, Interface 16001).
 

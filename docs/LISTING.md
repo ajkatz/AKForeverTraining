@@ -75,6 +75,10 @@ abilities learned from quests, and Parry.
 
 Source and issues: https://github.com/ajkatz/AKForeverTraining
 
+### Community
+
+Questions, bugs, ideas: the AK Addons Discord - https://discord.gg/cFvvvHVm4J - or the comments here.
+
 ## Logo and screenshots
 
 Logo (400 x 400): `..\ForeverBranding\out\AKForeverTraining\logo-400.png` (master: `logo-1024.png`).
