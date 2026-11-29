@@ -83,7 +83,7 @@ opens the window beside either by itself).
   table, account-wide - that is how "no beast is known to teach it" ends: tame one. Pets from before the
   addon may carry what you taught them and teach the table nothing. The icons the client shows for the
   abilities (in Beast Training, in the spellbook) replace the data's from then on.
-- **The table**: 32 abilities, 155 ranks, 487 teaching entries and 568 beasts in 19 families, generated
+- **The table**: 31 abilities, 153 ranks, 548 teaching entries and 604 beasts in 18 families, generated
   by `tools/gen_data.py` from Petopia Forever and ForeverChanges (their pages of 2026-11-17; both lists
   of teachers together). 24 ranks still have no beast recorded anywhere - mostly the top ranks of
   Forever's new family abilities (the beta stopped at level 30). For those the card names the beasts

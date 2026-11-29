@@ -43,7 +43,7 @@ afterwards. The pet trainer sells only a handful; everything else lives in some 
 - **What to tame next**: for each ability the pet at your side can learn, the best rank your level allows
   that you lack, with up to three beasts to tame for it.
 - **Beasts**: type a beast or a family, or press Target with a beast targeted - what it knows and what its
-  family can learn. 32 abilities, 155 ranks and 568 beasts in 19 families.
+  family can learn. 31 abilities, 153 ranks and 604 beasts in 18 families.
 - A rank no beast is recorded for names the beasts **worth a try**; a beast you tame that knows it is its
   teacher from then on, for all your characters.
 - A **Where to learn** button inside Beast Training opens the window beside it.

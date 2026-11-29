@@ -19,7 +19,11 @@ local FILES = { "Core.lua", "Data.lua", "Demons.lua", "Spells.lua", "Lookup.lua"
 
 Mock.SECRET = setmetatable({}, { __tostring = function() return "<SECRET>" end })
 
+-- How often the addon asked whether a value is secret: a test can tell that it asked BEFORE comparing.
+Mock.secretAsked = 0
+
 local function isSecret(value)
+    Mock.secretAsked = Mock.secretAsked + 1
     return value == Mock.SECRET
 end
 
@@ -188,8 +192,9 @@ function Mock.install(options)
     global("UIParent", newWidget("Frame", "UIParent"))
     global("TOOLTIP_DEFAULT_BACKGROUND_COLOR", { r = 0.09, g = 0.09, b = 0.19 })
     global("GetZoneText", function() return state.zone end)
-    global("GetNormalizedRealmName", function() return state.realm end)
-    global("GetRealmName", function() return "Classic Beta PvE" end)
+    state.noRealm = options.noRealm -- the client names no realm at all (seen from 2026-11-23)
+    global("GetNormalizedRealmName", function() if state.noRealm then return nil end return state.realm end)
+    global("GetRealmName", function() if state.noRealm then return "" end return "Classic Beta PvE" end)
 
     -- units
     local function unit(token) return state.units[token] end

@@ -107,6 +107,11 @@ def read_petopia(path):
                 low, high = levels(parts[1])
                 rank["beasts"].append({"name": plain(npc.group(2)), "id": int(npc.group(1)), "family": family_name(parts[0]), "min": low, "max": high, "zone": parts[2].replace("; ", ", ")})
             ability["ranks"].append(rank)
+        if not every and not families:
+            # no family can learn it: Lava Breath, once the core hound's - a family Petopia's Forever page
+            # dropped (2026-11-28; core hounds were Season of Discovery's pets). Not Forever's: left out.
+            print("left out, no family learns it:", name)
+            continue
         abilities.append(ability)
     return abilities
 

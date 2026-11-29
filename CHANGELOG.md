@@ -1,5 +1,38 @@
 # AKForeverTraining
 
+## 0.1.1 - 2026-11-29
+
+- **The prices are Forever's.** Checked against the game itself, the built-in prices turned out to be a
+  mixture: Classic's where nobody had reported Forever's, and reports made 5% too high. A Forever class
+  trainer asks one price per class and level - a hunter's level 60 ranks cost 4g 20s each (not Classic's
+  5g), a warlock's level 46 ranks 2g (not 1g 30s), and a talent's ranks cost what the level costs, not
+  Classic's few silver. 593 of the 1,316 rank prices changed: every hunter and warlock rank from level
+  20 and every shaman rank from 36 as trainers' windows showed them, the other classes where a report
+  for the class and level exists. Levels nobody has reported yet still carry Classic's price until a
+  trainer's window corrects them. The sums - training up to your level, and everything - move with them.
+  Demon grimoires are at the price the game's own item table lists (41 were 5% high: 50s, not 52s 63c).
+
+- **A trainer's window no longer files a rank under rank 1.** The window names a rank a moment after it
+  opens; a service read before that was taken for rank 1, and its level and price written over rank 1's
+  - Corruption "rank 1" at level 54. A service without a rank is now told by its level, or not written
+  down until the window names it. What was filed wrong before is put right at your next login.
+
+- **The pet catalog, read again (2026-11-28).** 604 beasts (568) with 548 rank lessons (487), the new
+  zones Riverglades and Mount Hyjal among them. Seven ranks are left that no beast is recorded for (24).
+  Lava Breath is gone: it was the core hound's, a family the game does not let a hunter tame.
+
+- **No error on a name the game keeps secret.** A name the game hides from addons was compared before it
+  was asked whether it may be looked at, which the game answers with an error (seen once, at a merchant).
+  It is asked first now.
+
+- **One character, one profile - a surname is no realm.** Since 2026-11-23 the game names no realm at
+  login for characters it named one for the day before. The addon then took the surname for the realm and
+  began a second, empty profile ("Purr - Gola" beside "Purr Gola - Realm"): everything saved for that
+  character looked reset. A character is now known by its first and last name and keeps the profile it
+  has, whatever the game says about the realm that day. The profile begun in between is folded into it at
+  that character's next login: the long-standing one keeps its values, what was only set since fills
+  the gaps. The diag report says when the game named no realm.
+
 ## 0.1.0 - 2026-11-23
 
 For **World of Warcraft: Forever** (1.60.1, Interface 16001).

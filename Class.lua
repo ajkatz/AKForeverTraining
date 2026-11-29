@@ -556,20 +556,84 @@ local function service(index)
     level = level and readableNumber(level[1]) or readableNumber(info[4])
     local cost = ns.Readable(GetTrainerServiceCost, index)
     cost = cost and readableNumber(cost[1]) or nil
-    return { name = name, rank = rank or 1, type = kind, level = level, cost = cost }
+    return { name = name, rank = rank, type = kind, level = level, cost = cost }
 end
 
-local function rankOf(name, rankNumber)
+-- The rank a service is. The window names it ("Rank 4") - but not at once: the rank's text arrives a
+-- moment after the window opens, and until then the service has none. Such a service was once taken for
+-- rank 1 and its level and price written over rank 1's (his saved file, 2026-11-28: Corruption "rank 1"
+-- at level 54, 46 such entries over three classes). So a service without a rank text is told by its
+-- level - the one rank of that spell the table has at that level - and when that does not settle it,
+-- it is not written down at all; the window's next update brings the text.
+local function rankOf(name, rankNumber, level)
     local spell = Class.Spell(name, ns.class)
     if not spell then
         return nil
     end
+    if rankNumber then
+        for _, r in ipairs(spell.ranks) do
+            if r.rank == rankNumber then
+                return r
+            end
+        end
+        return nil
+    end
+    if #spell.ranks == 1 then
+        return spell.ranks[1]
+    end
+    local found
     for _, r in ipairs(spell.ranks) do
-        if r.rank == rankNumber then
-            return r
+        if r.level == level then
+            if found then
+                return nil, spell -- two ranks at one level: it cannot be told
+            end
+            found = r
         end
     end
-    return nil
+    return found, spell
+end
+
+-- What the reader above left in the saved file before it knew better: an entry whose level is not its
+-- rank's but exactly another rank's of the same spell was that other rank's service. It goes to the
+-- rank it belongs to, unless that rank has an entry of its own. Every class's entries, once, at login.
+function Class.RepairTrainer(db)
+    local moved, dropped = 0, 0
+    for class, seen in pairs(type(db) == "table" and type(db.trainer) == "table" and db.trainer or {}) do
+        if type(seen) == "table" and Data.classSpells and Data.classSpells[class] then
+            local fixes = {}
+            for key, entry in pairs(seen) do
+                local name, rankNumber = string.match(tostring(key), "^(.*):(%d+)$")
+                rankNumber = tonumber(rankNumber)
+                local spell = name and Class.Spell(name, class)
+                local level = type(entry) == "table" and entry.level or nil
+                if spell and level then
+                    local mine, other, several
+                    for _, r in ipairs(spell.ranks) do
+                        if r.rank == rankNumber then
+                            mine = r
+                        end
+                        if r.level == level then
+                            several = other ~= nil
+                            other = r
+                        end
+                    end
+                    if mine and mine.level ~= level and other and not several then
+                        fixes[#fixes + 1] = { from = key, to = name .. ":" .. other.rank, entry = entry }
+                    end
+                end
+            end
+            for _, fix in ipairs(fixes) do
+                seen[fix.from] = nil
+                if seen[fix.to] == nil then
+                    seen[fix.to] = fix.entry
+                    moved = moved + 1
+                else
+                    dropped = dropped + 1
+                end
+            end
+        end
+    end
+    return moved, dropped
 end
 
 local function weaponNamed(name)
@@ -611,12 +675,16 @@ function Class:ReadTrainer()
     local mine = db.trainer[ns.class]
     local npc = ns.Readable(UnitName, "npc")
     npc = npc and ns.ReadableString(npc[1]) or "a trainer"
-    local read = { spells = 0, weapons = 0, riding = 0, used = 0 }
+    local read = { spells = 0, weapons = 0, riding = 0, used = 0, unranked = 0 }
     for index = 1, count do
         local s = service(index)
         if s then
-            local rank, weapon, riding = rankOf(s.name, s.rank), weaponNamed(s.name), ridingNamed(s.name)
-            local key = s.name .. ":" .. s.rank
+            local rank, spell = rankOf(s.name, s.rank, s.level)
+            local weapon, riding = weaponNamed(s.name), ridingNamed(s.name)
+            if not rank and spell then
+                read.unranked = read.unranked + 1 -- a spell of ours whose rank could not be told (yet)
+            end
+            local key = s.name .. ":" .. (rank and rank.rank or s.rank or 1)
             if rank or weapon or riding then
                 local entry = mine[key] or {}
                 if s.cost then entry.cost = s.cost end
@@ -653,7 +721,7 @@ function Class:ReadTrainer()
     Class.Forget()
     cdb.classTrainerAt = now()
     Class.lastTrainer = { at = cdb.classTrainerAt, npc = npc, read = read, services = count }
-    ns:Log("class trainer", { npc = npc, services = count, spells = read.spells, weapons = read.weapons, riding = read.riding, used = read.used })
+    ns:Log("class trainer", { npc = npc, services = count, spells = read.spells, weapons = read.weapons, riding = read.riding, used = read.used, unranked = read.unranked })
     ns:Fire("KNOWN_CHANGED")
     return true
 end
@@ -946,6 +1014,11 @@ end
 
 ns:Listen("LOGIN", function()
     hookTooltip()
+    local moved, dropped = Class.RepairTrainer(ns.db)
+    if moved + dropped > 0 then
+        Class.repaired = { moved = moved, dropped = dropped }
+        ns:Log("trainer entries put right", { moved = moved, dropped = dropped })
+    end
     readAll()
 end)
 for _, event in ipairs({ "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED" }) do
