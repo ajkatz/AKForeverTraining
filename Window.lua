@@ -861,7 +861,6 @@ end
 ------------------------------------------------------------------------
 -- Pet abilities (a hunter's) and demon abilities (a warlock's)
 ------------------------------------------------------------------------
-local TEACHERS_SHOWN = 6
 local TAME_RANKS = 8     -- the ranks spelled out on the "What to tame next" card
 local TAME_TEACHERS = 3  -- the beasts named under each of them
 local TAME_LATER = 5     -- the ranks named on its "Later" line
@@ -975,21 +974,15 @@ local function whereLines(details, ability, r, playerLevel)
             detail(details, COLOUR.nobody .. "    No beast is recorded for it yet, and no beast of its family is known at that level.|r", "", true)
         else
             detail(details, COLOUR.nobody .. "    No beast is recorded for it yet. Worth a try - its family, at this rank's level:|r", "", true)
-            for index, beast in ipairs(tries) do
-                if index > TEACHERS_SHOWN then
-                    detail(details, COLOUR.dim .. "    and " .. (#tries - TEACHERS_SHOWN) .. " more|r")
-                    break
-                end
+            for _, beast in ipairs(tries) do
                 detail(details, teacherLine(beast, "    "))
             end
             detail(details, COLOUR.dim .. "    A beast you tame that knows it is remembered here, for all your characters.|r", "", true)
         end
     end
-    for index, beast in ipairs(teachers) do
-        if index > TEACHERS_SHOWN then
-            detail(details, COLOUR.dim .. "    and " .. (#teachers - TEACHERS_SHOWN) .. " more - the Beasts tab finds them|r")
-            break
-        end
+    -- every beast that teaches it, the handiest first: an opened rank hides none of them (the user,
+    -- 2026-12-23: "extending bite 3 shows the exhaustive list of creatures that can teach it")
+    for _, beast in ipairs(teachers) do
         detail(details, teacherLine(beast, "    "))
     end
 end

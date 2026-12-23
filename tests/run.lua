@@ -359,15 +359,41 @@ scenario("the window: abilities open onto ranks, ranks onto beasts, with icons a
     check(has(Mock.rows(), "Ghostpaw Alpha"), "a rank you lack names its teachers: " .. table.concat(Mock.rows(), "\n"))
     check(has(Mock.rows(), "Ashenvale") and has(Mock.rows(), "(Wolf)"))
     check(Mock.rawRows()[Mock.rowIndex("Ghostpaw Alpha")]:find("Ability_Hunter_Pet_Wolf", 1, true), "a teacher leads with its family's icon")
+    -- an opened rank names every beast that teaches it - none held back behind a count (the user, 2026-12-23:
+    -- "extending bite 3 shows the exhaustive list of creatures that can teach it")
     local opened = Mock.rowIndex("- Bite 4")
-    for row = opened, opened + 12 do
-        check(not (Mock.rows()[row] or ""):find("(Dungeon)", 1, true), "a dungeon's beasts come after the world's - not among the six: " .. tostring(Mock.rows()[row]))
+    local teachers = ns.Lookup.Teachers("Bite", 4)
+    check(#teachers > 6, "Bite 4 has more teachers than the six the card once stopped at: " .. #teachers)
+    local listed, inside, mixed, cut = {}, false, nil, nil
+    for row = opened + 1, #Mock.rows() do
+        local line = Mock.rows()[row]
+        if line:find("^[+-] ") then
+            break
+        end
+        cut = cut or (line:find("^%s+and %d+ more") and line)
+        local words = line:gsub("^%s+", "")
+        for _, beast in ipairs(teachers) do
+            if words:find(beast.name .. "  ", 1, true) == 1 and words:find("(" .. beast.family .. ")", 1, true) then
+                listed[beast.name] = true
+                if not line:find("- above your level", 1, true) then
+                    local dungeon = line:find("(Dungeon)", 1, true) ~= nil or line:find("(Raid)", 1, true) ~= nil
+                    mixed = mixed or (inside and not dungeon and line)
+                    inside = inside or dungeon
+                end
+            end
+        end
     end
+    for _, beast in ipairs(teachers) do
+        check(listed[beast.name], "every teacher of Bite 4 is in the opened card, " .. beast.name .. " too: " .. table.concat(Mock.rows(), "\n"))
+    end
+    check(not mixed, "a dungeon's beasts come after the world's: " .. tostring(mixed))
+    check(inside, "Bite 4 has a dungeon's beasts, and they are listed too")
+    check(not cut, "no line counts the beasts left out: " .. tostring(cut))
     check(not has(Mock.rows(), "- in this zone"), "nobody teaches Bite 4 in Mulgore")
     check(Window.Effect(ns.Lookup.Ability("Great Stamina"), 2):find("^increased by %d+$"), "a bare number takes the words before it: " .. Window.Effect(ns.Lookup.Ability("Great Stamina"), 2))
     equal(Window.Effect(ns.Lookup.Ability("Growl"), 2), "", "no numbers, nothing to say")
     equal(Window.Effect(ns.Lookup.Ability("Shell Shield"), 1) ~= "", true, "one rank: its text")
-    check(has(Mock.rows(), "more - the Beasts tab finds them"), "a long list of teachers is cut to the handiest six: " .. table.concat(Mock.rows(), "\n"))
+    check(not has(Mock.rows(), "the Beasts tab finds them"), "no teacher is left for another tab to find: " .. table.concat(Mock.rows(), "\n"))
     -- the beasts of the zone you stand in come first, and say so
     Mock.state.zone = "Duskwood"
     Window:Render()

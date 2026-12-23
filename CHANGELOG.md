@@ -1,5 +1,12 @@
 # AKForeverTraining
 
+## 0.1.2 - 2026-12-23
+
+- **An opened pet rank lists every beast that teaches it.** The card used to stop at six and point to the
+  Beasts tab for the rest, where they were not easy to find. Now the whole list is there, the handiest
+  first as before: beasts you can tame now, the ones in your zone, the world's before a dungeon's. The
+  same for a rank no beast is recorded for: every beast worth a try is named.
+
 ## 0.1.1 - 2026-11-29
 
 - **The prices are Forever's.** Checked against the game itself, the built-in prices turned out to be a
